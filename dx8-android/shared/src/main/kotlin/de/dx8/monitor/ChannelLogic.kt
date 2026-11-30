@@ -257,15 +257,13 @@ object ChannelLogic {
                 ProgramMemory.get(raw, ProgramMemory.OFF_REG_CH_MODE, 1) == 1L
 
     /**
-     * Betriebsart/Platz fuer "Weiter": bevorzugt die beim Start dieses Kanals gemerkten Werte.
-     * Sonst die Steuerregister nur, wenn sie zuletzt fuer diesen Kanal geschrieben wurden (0x8002 == k).
-     * null = unbekannt -> nicht fortsetzen.
+     * Betriebsart/Platz fuer "Weiter": nur die beim Start dieses Kanals aus der App gemerkten Werte.
+     * Die Steuerregister 0x8000/0x8001 taugen nicht als Ersatz: "Halten" (STOP) schreibt die Kanalnummer nach
+     * 0x8002, Betriebsart und Platz bleiben aber vom letzten Start eines anderen Kanals stehen (am DX8 gesehen:
+     * Weiter auf Kanal 2 startete das Programm von Kanal 1). null = unbekannt -> am Lader fortsetzen.
      */
-    fun continueTarget(k: Int, remembered: Pair<Int, Int>?, ctl: IntArray?): Pair<Int, Int>? = when {
-        remembered != null -> remembered
-        ctl != null && ctl.size >= 3 && ctl[2] == k -> ctl[0] to ctl[1]
-        else -> null
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun continueTarget(k: Int, remembered: Pair<Int, Int>?, ctl: IntArray? = null): Pair<Int, Int>? = remembered
 
     fun mainAct(c: ChannelData?) = when {
         c == null -> MainAct.START

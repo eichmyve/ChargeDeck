@@ -204,8 +204,8 @@ class ChannelLogicTest {
     @Test fun continueUsesOwnChannelSettings() {
         // gemerkte Werte haben Vorrang
         assertEquals(2 to 20, ChannelLogic.continueTarget(0, 2 to 20, intArrayOf(0, 20, 1)))
-        // Register gehoeren zum eigenen Kanal -> verwenden
-        assertEquals(2 to 20, ChannelLogic.continueTarget(0, null, intArrayOf(2, 20, 0)))
+        // Steuerregister nicht als Ersatz: STOP schreibt 0x8002 = Kanal, 0x8000/0x8001 stammen vom anderen Kanal
+        assertNull(ChannelLogic.continueTarget(0, null, intArrayOf(2, 20, 0)))
         // Register zuletzt fuer den anderen Kanal geschrieben (Laden K2) -> nicht verwenden
         assertNull(ChannelLogic.continueTarget(0, null, intArrayOf(0, 20, 1)))
         assertNull(ChannelLogic.continueTarget(1, null, null))

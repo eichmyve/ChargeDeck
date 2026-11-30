@@ -100,6 +100,9 @@ class ChargerControlTest {
         ch(0, run = 1); ch(1)
         fake.ctrl[0] = 0; fake.ctrl[1] = 5; fake.ctrl[2] = 1        // Register gehoeren zu Kanal 2
         refusal { ctl.resume(0, null) }
+        // nach "Halten" steht 0x8002 auf diesem Kanal, Betriebsart/Platz sind aber die des anderen Kanals
+        fake.ctrl[2] = 0
+        refusal { ctl.resume(0, null) }
         onRun(7)
         assertEquals(2 to 21, ctl.resume(0, 2 to 21))
     }
