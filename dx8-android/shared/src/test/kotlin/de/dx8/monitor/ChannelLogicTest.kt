@@ -271,4 +271,16 @@ class ChannelLogicTest {
         assertEquals("", ChannelLogic.cellRows(old)[0].cap)
         assertEquals(null, ChannelLogic.cycleLine(old))
     }
+
+    // Am DX8 gesehen: Pause im Zyklus = Run 36, Register 54 unten 0 (0x0300) – Zykluszahl merken
+    @Test fun cyclePauseKeepsCount() {
+        fun ch(run: Int, r54: Int) = ChannelData.parse(Samples.channelRegs(run = run).copyOf(ChannelData.REGS).also { it[53] = 1; it[54] = r54 })
+        assertEquals("Pause", ch(36, 0x0300).runText)
+        var mem: Int? = null
+        mem = ChannelLogic.rememberCycleTotal(mem, ch(7, 0x0302)); assertEquals(2, mem)      // Laden
+        mem = ChannelLogic.rememberCycleTotal(mem, ch(36, 0x0300)); assertEquals(2, mem)     // Pause: behalten
+        assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ch(36, 0x0300), mem))
+        mem = ChannelLogic.rememberCycleTotal(mem, ch(40, 0)); assertEquals(null, mem)       // Fertig: vergessen
+        assertEquals(null, ChannelLogic.rememberCycleTotal(null, ch(7, 1)))                  // normales Laden
+    }
 }

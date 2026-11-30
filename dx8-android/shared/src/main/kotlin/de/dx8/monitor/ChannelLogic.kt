@@ -118,6 +118,18 @@ object ChannelLogic {
      * die Zykluszahl, sonst 1); ersatzweise [total] aus dem Programm (Start aus der App).
      * Register 53 steht auch bei normalem Laden auf 1 – ohne erkennbaren Zyklus erst ab Durchgang 2 zeigen.
      */
+    /** Zykluszahl aus Register 54 (unteres Byte), wenn ein Zyklus erkennbar ist (>= 2); in der Pause 0 -> null. */
+    fun cycleTotalOf(c: ChannelData?): Int? = c?.let { (it.ctrl and 0xFF).takeIf { n -> n >= 2 && it.isActive } }
+
+    /**
+     * Gemerkte Zykluszahl eines Kanals nachfuehren: neu gelesene uebernehmen, in der Pause (Register 54 unten 0)
+     * den alten Wert behalten, bei Bereit/Fertig/Fehler vergessen.
+     */
+    fun rememberCycleTotal(prev: Int?, c: ChannelData?): Int? = when {
+        c == null || !c.isActive -> null
+        else -> cycleTotalOf(c) ?: prev
+    }
+
     fun cycleLine(c: ChannelData?, total: Int? = null): String? {
         if (c == null || c.cycle <= 0 || !c.isActive) return null
         val t = (c.ctrl and 0xFF).takeIf { it >= 2 } ?: total    // unteres Byte = Zykluszahl (oberes: Ladephase?)

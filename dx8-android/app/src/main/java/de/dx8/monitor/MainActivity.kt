@@ -560,6 +560,7 @@ class MainActivity : Activity() {
             if (!demo && ChannelLogic.mismatchNow(c)) { if (mismatchSince[k] == 0L) mismatchSince[k] = now } else mismatchSince[k] = 0L
             val mismatch = ChannelLogic.mismatchConfirmed(mismatchSince[k], now)
             val errLine = ChannelLogic.errorLine(c)          // nur bei unbekanntem Fehlercode
+            cycleMem[k] = ChannelLogic.rememberCycleTotal(cycleMem[k], c)
             val cycleLine = ChannelLogic.cycleLine(c, cycleTotal(k))
             tvErr[k]!!.setTextColor(if (errLine == null && !mismatch && cycleLine != null) Ui.t.accent else Ui.t.error)
             if (errLine != null) {
@@ -591,8 +592,13 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
-    private fun cycleTotal(k: Int): Int? {
+    /** Gemerkte Zykluszahl je Kanal (Register 54), damit sie in der Pause sichtbar bleibt. */
+    private val cycleMem = arrayOfNulls<Int>(2)
+
+    /** Zykluszahl: aus dem aus der App gestarteten Zyklus-Programm, sonst die gemerkte aus Register 54. */
+    private fun cycleTotal(k: Int): Int? = cycleFromStart(k) ?: cycleMem[k]
+
+    private fun cycleFromStart(k: Int): Int? {
         val (op, slot) = startTarget[k] ?: return null
         if (op != 3) return null
         val p = programs.firstOrNull { it.slot == slot } ?: return null
