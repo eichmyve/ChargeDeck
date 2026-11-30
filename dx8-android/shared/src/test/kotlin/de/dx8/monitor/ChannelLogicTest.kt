@@ -253,7 +253,8 @@ class ChannelLogicTest {
         assertEquals(listOf(1200L, 1180L, 70000L), c.cellCapMah)
         assertEquals("1200 mAh", ChannelLogic.cellRows(c)[0].cap)
         assertEquals("Zyklus 2 von 3", ChannelLogic.cycleLine(c, 3))
-        assertEquals("Zyklus 2", ChannelLogic.cycleLine(c))
+        assertEquals("Zyklus 2", ChannelLogic.cycleLine(c, base = 1))
+        assertEquals(null, ChannelLogic.cycleLine(c, base = 2))       // Rest eines frueheren Zyklus
         // normales Laden: Register 53 = 1 (am DX8 gesehen) -> keine Zyklus-Anzeige ohne bekannten Zyklus
         g[53] = 1
         assertEquals(null, ChannelLogic.cycleLine(ChannelData.parse(g)))
@@ -274,7 +275,7 @@ class ChannelLogicTest {
         assertEquals("Pause", ch(36, 1).runText)
         assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ch(36, 1), 2))
         assertEquals(null, ChannelLogic.cycleLine(ch(36, 1)))
-        assertEquals("Zyklus 2", ChannelLogic.cycleLine(ch(7, 2)))
+        assertEquals("Zyklus 2", ChannelLogic.cycleLine(ch(7, 2), base = 1))
     }
 
     // Der Lader liefert keinen Pausen-Timer (nur die Laufzeit zaehlt weiter) – die App zaehlt selbst
@@ -299,5 +300,23 @@ class ChannelLogicTest {
         assertEquals(1.0f, ChannelLogic.voltFill(c, 1, lipo())!!, 0.001f)                 // Storage erreicht
         assertEquals(null, ChannelLogic.voltFill(c, 0, null))                             // Programm unbekannt
         assertEquals(null, ChannelLogic.voltFill(Samples.channel(run = 0), 0, lipo()))    // Bereit
+    }
+
+    // Am DX8 gesehen: neues normales Laden nach einem Zyklus zeigt in Register 53 weiter 2
+    @Test fun staleCycleRegisterIsIgnored() {
+        fun ch(run: Int, r53: Int, ts: Long) =
+            ChannelData.parse(Samples.channelRegs(run = run, ts = ts).copyOf(ChannelData.REGS).also { it[53] = r53 })
+        val idle = ch(0, 2, 0)
+        var prev: ChannelData? = idle; var base: Int? = null
+        fun step(c: ChannelData) { base = ChannelLogic.cycleBase(base, prev, c); prev = c }
+        step(ch(7, 2, 49_000))                                         // normales Laden, alter Wert 2
+        assertEquals(2, base)
+        assertEquals(null, ChannelLogic.cycleLine(prev, base = base))
+        // Zyklus am Lader gestartet: Durchgang 1, spaeter 2 -> ab dann sichtbar
+        prev = idle; base = null
+        step(ch(7, 1, 10_000)); step(ch(36, 1, 900_000)); step(ch(13, 1, 1_000_000))
+        assertEquals(null, ChannelLogic.cycleLine(prev, base = base))
+        step(ch(7, 2, 1_800_000))
+        assertEquals("Zyklus 2", ChannelLogic.cycleLine(prev, base = base))
     }
 }

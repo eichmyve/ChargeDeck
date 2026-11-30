@@ -164,6 +164,7 @@ class AppModel {
     private fun apply(chs: List<ChannelData>, mm: BooleanArray, now: Long) {
         for (k in 0..1) {
             prevTs[k] = channels[k]?.ts
+            cycleBase[k] = ChannelLogic.cycleBase(cycleBase[k], channels.getOrNull(k), chs[k])
             val c = chs[k]
             val h = history[k]
             // neuer Lauf (Laufzeit springt zurueck) -> Verlauf neu beginnen
@@ -236,6 +237,9 @@ class AppModel {
         return ChannelLogic.voltFill(ch, op, programs.firstOrNull { it.slot == slot })
     }
 
+    /** Register 53 zu Beginn des laufenden Laufs je Kanal (Zyklus erst erkennbar, wenn der Wert steigt). */
+    private val cycleBase = arrayOfNulls<Int>(2)
+
     /** Beginn der laufenden Zyklus-Pause je Kanal (Laufzeit des Laders in ms), selbst mitgezaehlt. */
     val pauseMark = arrayOfNulls<Long>(2)
 
@@ -249,7 +253,7 @@ class AppModel {
 
     /** Zeile unter dem Kanal-Kopf: Zyklus und Pause, z. B. "Zyklus 2 · Pause 01:20". */
     fun cycleStatus(k: Int, ch: ChannelData?): String? =
-        listOfNotNull(ChannelLogic.cycleLine(ch, cycleTotal(k)), ChannelLogic.pauseLine(ch, pauseMark[k], pauseSec(k)))
+        listOfNotNull(ChannelLogic.cycleLine(ch, cycleTotal(k), cycleBase[k]), ChannelLogic.pauseLine(ch, pauseMark[k], pauseSec(k)))
             .takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
     private fun cycleFromStart(k: Int): Int? {

@@ -132,16 +132,26 @@ object ChannelLogic {
     }
 
     /**
-     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3". Durchgang aus Register 53 (am DX8 bestaetigt: 1 -> 2 beim
-     * naechsten Laden); [total] = Zykluszahl des Programms, nur bekannt bei Start aus der App.
-     * Register 53 steht auch bei normalem Laden auf 1 – ohne bekannte Zykluszahl erst ab Durchgang 2 zeigen.
-     * Register 54 ist NICHT die Zykluszahl (am DX8: 0x0002, 0x0302, Pause 0x0300, 2. Durchgang 0x0403).
+     * Stand von Register 53 zu Beginn des laufenden Laufs nachfuehren. Der Lader setzt Register 53 bei einem
+     * normalen Lauf nicht zurueck (am DX8: neues Laden nach einem Zyklus zeigt weiter 2) – ein Zyklus ist erst
+     * erkennbar, wenn der Wert waehrend des Laufs steigt. Neuer Lauf: vorher nicht aktiv oder Laufzeit kleiner.
      */
-    fun cycleLine(c: ChannelData?, total: Int? = null): String? {
+    fun cycleBase(prevBase: Int?, prev: ChannelData?, c: ChannelData?): Int? = when {
+        c == null || !c.isActive -> null
+        prevBase == null || prev == null || !prev.isActive || c.ts < prev.ts -> c.cycle
+        else -> prevBase
+    }
+
+    /**
+     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3". Durchgang aus Register 53; [total] = Zykluszahl des Programms,
+     * nur bekannt bei Start aus der App – dann immer anzeigen. Sonst nur, wenn Register 53 seit Laufbeginn
+     * ([base], siehe [cycleBase]) gestiegen ist. Register 54 ist NICHT die Zykluszahl
+     * (am DX8: 0x0002, 0x0302, Pause 0x0300, 2. Durchgang 0x0403).
+     */
+    fun cycleLine(c: ChannelData?, total: Int? = null, base: Int? = null): String? {
         if (c == null || c.cycle <= 0 || !c.isActive) return null
-        val t = total
-        if ((t == null || t <= 0) && c.cycle < 2) return null
-        return "Zyklus ${c.cycle}" + (t?.takeIf { it > 0 }?.let { " von $it" } ?: "")
+        if (total != null && total > 0) return "Zyklus ${c.cycle} von $total"
+        return if (base != null && c.cycle > base) "Zyklus ${c.cycle}" else null
     }
 
     /** Run-Code der Pause zwischen Laden und Entladen im Zyklus (am DX8 gesehen). */

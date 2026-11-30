@@ -541,6 +541,7 @@ class MainActivity : Activity() {
             // Lauf beendet (nicht Halten): gemerktes Programm verwerfen – ein spaeterer Start am Lader ist unbekannt
             if (prevSample[k]?.isActive == true && !c.isActive && c.run != 1)
                 startTarget = startTarget.copyOf().also { it[k] = null }
+            cycleBase[k] = ChannelLogic.cycleBase(cycleBase[k], prevSample[k], c)
             prevSample[k] = c
             updateControls(k, c)
             // Spannung im Batteriesymbol, wenn die Zielspannung bekannt ist (Start aus der App), sonst als Text
@@ -567,7 +568,7 @@ class MainActivity : Activity() {
             val mismatch = ChannelLogic.mismatchConfirmed(mismatchSince[k], now)
             val errLine = ChannelLogic.errorLine(c)          // nur bei unbekanntem Fehlercode
             pauseMark[k] = ChannelLogic.pauseMark(pauseMark[k], c)
-            val cycleLine = listOfNotNull(ChannelLogic.cycleLine(c, cycleTotal(k)), ChannelLogic.pauseLine(c, pauseMark[k], pauseSec(k)))
+            val cycleLine = listOfNotNull(ChannelLogic.cycleLine(c, cycleTotal(k), cycleBase[k]), ChannelLogic.pauseLine(c, pauseMark[k], pauseSec(k)))
                 .takeIf { it.isNotEmpty() }?.joinToString(" · ")
             tvErr[k]!!.setTextColor(if (errLine == null && !mismatch && cycleLine != null) Ui.t.accent else Ui.t.error)
             if (errLine != null) {
@@ -601,6 +602,9 @@ class MainActivity : Activity() {
 
     /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
     private fun cycleTotal(k: Int): Int? = cycleFromStart(k)
+
+    /** Register 53 zu Beginn des laufenden Laufs je Kanal (Zyklus erst erkennbar, wenn der Wert steigt). */
+    private val cycleBase = arrayOfNulls<Int>(2)
 
     /** Beginn der laufenden Zyklus-Pause je Kanal (Laufzeit des Laders in ms), selbst mitgezaehlt. */
     private val pauseMark = arrayOfNulls<Long>(2)
