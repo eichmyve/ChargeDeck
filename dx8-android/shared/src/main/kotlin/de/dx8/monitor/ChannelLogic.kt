@@ -114,13 +114,13 @@ object ChannelLogic {
     }
 
     /**
-     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3". Zykluszahl aus Register 54 (am DX8: im Zyklus die Zykluszahl,
-     * sonst 1); ersatzweise [total] aus dem Programm (Start aus der App).
+     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3". Zykluszahl aus dem unteren Byte von Register 54 (am DX8: im Zyklus
+     * die Zykluszahl, sonst 1); ersatzweise [total] aus dem Programm (Start aus der App).
      * Register 53 steht auch bei normalem Laden auf 1 – ohne erkennbaren Zyklus erst ab Durchgang 2 zeigen.
      */
     fun cycleLine(c: ChannelData?, total: Int? = null): String? {
         if (c == null || c.cycle <= 0 || !c.isActive) return null
-        val t = c.ctrl.takeIf { it >= 2 } ?: total
+        val t = (c.ctrl and 0xFF).takeIf { it >= 2 } ?: total    // unteres Byte = Zykluszahl (oberes: Ladephase?)
         if ((t == null || t <= 0) && c.cycle < 2) return null
         return "Zyklus ${c.cycle}" + (t?.takeIf { it > 0 }?.let { " von $it" } ?: "")
     }

@@ -261,6 +261,8 @@ class ChannelLogicTest {
         // Register 54 = Zykluszahl (am DX8: Absima mit Zykluszahl 2 -> 2), auch bei Start am Lader
         g[54] = 2
         assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ChannelData.parse(g)))
+        g[54] = 0x0302                              // am DX8 gesehen: oberes Byte 3 (Ladephase?), unteres 2 = Zykluszahl
+        assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ChannelData.parse(g)))
         g[54] = 1                                   // normales Laden: 1 -> keine Anzeige
         assertEquals(null, ChannelLogic.cycleLine(ChannelData.parse(g)))
         // ohne Werte (nur 60 Register oder alles 0): keine Spalte, kein Zyklus
