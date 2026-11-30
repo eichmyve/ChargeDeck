@@ -3,6 +3,7 @@ ChargeDeck für den Junsi iCharger DX8 (USB-HID / Modbus): Android und Windows.
 **Dateien**
 - `ChargeDeck-Testversion-bis-2027-01-24.apk`: Android-Testversion
 - `ChargeDeck-Windows-Testversion-bis-2027-01-24.msi`: Windows-Installer, Testversion
+- `ChargeDeck-Anleitung.pdf`: Bedienungsanleitung
 
 Beide Testversionen laufen bis 24.01.2027 12:00. Danach sind Start sowie Programme anlegen und ändern gesperrt; Stopp, Halten, Weiter und die Anzeige funktionieren weiter. Mit Firmware V1.19 getestet.
 
@@ -23,4 +24,4 @@ Beide Testversionen laufen bis 24.01.2027 12:00. Danach sind Start sowie Program
 - Android: APK auf das Tablet kopieren und öffnen; die Installation aus unbekannten Quellen muss erlaubt sein. Ohne Lader zeigt der Demo-Modus die Oberfläche mit aufgezeichneten Messwerten.
 - Windows: MSI ausführen. Eine ältere Version vorher unter „Apps“ deinstallieren, da beide die Versionsnummer 1.0.0 tragen.
 
-Die Anleitung (PDF) im Release v1.0 beschreibt die Neuerungen von 1.1 noch nicht.
+Die Anleitung `ChargeDeck-Anleitung.pdf` ist auf dem Stand 1.1.
