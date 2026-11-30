@@ -41,7 +41,7 @@
 <body>
 
 <h1>ChargeDeck</h1>
-<div class="sub">Android-App zum Überwachen und Steuern des Junsi iCharger DX8 · Anleitung · Stand 23.11.2026</div>
+<div class="sub">Android-App zum Überwachen und Steuern des Junsi iCharger DX8 · Anleitung · Version 1.1 · Stand 30.11.2026</div>
 <div class="box" style="margin-top:0"><b>▶ Video zur App:</b> <a href="https://www.youtube.com/watch?v=8Y7Lox-d6ms" style="color:var(--accent)">https://www.youtube.com/watch?v=8Y7Lox-d6ms</a></div>
 
 <div class="box bad">
@@ -64,7 +64,7 @@
     <li><b>Empfohlen (kann nicht falsch gesteckt werden):</b> OTG-Adapter <i>USB-C-Stecker → USB-A-Buchse</i> am Tablet, dazu ein normales <b>Datenkabel</b> <i>USB-A → USB-C</i> zum DX8.</li>
     <li><b>USB-C-auf-USB-C-OTG-Kabel:</b> Das mit „Host“ bzw. OTG markierte Ende gehört ans <b>Tablet</b>. Falsch herum gesteckt, sieht die App den Lader nicht. Tablet-Ende am besten markieren.</li>
     <li>Am DX8 die Einstellung <b>USB PD auf AUS</b> stellen, sonst kommt oft keine Datenverbindung zustande.</li>
-    <li>Getestet mit Samsung Galaxy Tab A8 und iCharger DX8 (Firmware 1.17 / Kennung 1107).</li>
+    <li>Getestet mit Samsung Galaxy Tab A8 und iCharger DX8 (Firmware 1.19 / Kennung 1109).</li>
   </ul>
 </div>
 
@@ -72,7 +72,7 @@
 <p>Es gibt zwei Ausführungen der App:</p>
 <table>
   <tr><th>Datei</th><th>Ausführung</th></tr>
-  <tr><td><b>ChargeDeck-Testversion-bis-2026-12-12.apk</b></td><td>Testversion, gültig bis <b>12.12.2026, 12:12 Uhr</b>. Danach sind Start sowie Programme anlegen und ändern gesperrt (siehe Abschnitt 9).</td></tr>
+  <tr><td><b>ChargeDeck-Testversion-bis-2027-01-24.apk</b></td><td>Testversion, gültig bis <b>24.01.2027, 12:00 Uhr</b>. Danach sind Start sowie Programme anlegen und ändern gesperrt (siehe Abschnitt 9).</td></tr>
   <tr><td><b>ChargeDeck.apk</b></td><td>Vollversion ohne Ablaufdatum.</td></tr>
 </table>
 <ol>
@@ -81,6 +81,7 @@
   <li>„Installieren“ antippen. Beide Ausführungen ersetzen sich gegenseitig; Einstellungen bleiben erhalten.</li>
   <li>Lader per OTG-Kabel anstecken. Android fragt, ob <b>ChargeDeck</b> auf das USB-Gerät zugreifen darf – mit „OK“ bestätigen (am besten „immer für dieses Gerät“).</li>
 </ol>
+<p class="small"><b>Windows:</b> Für den PC gibt es dieselben Funktionen als Windows-App (<b>ChargeDeck-Windows-Testversion-bis-2027-01-24.msi</b>). Vor dem Installieren einer neuen Version die alte unter „Apps“ deinstallieren. Es kann immer nur ein Programm gleichzeitig mit dem Lader sprechen.</p>
 <p class="small">Die App startet beim Anstecken des Laders automatisch, liest die Ladeprogramme und zeigt „Verbunden: DX8 …“. Erst danach erscheinen die Start-Knöpfe.</p>
 
 <h2 class="page">2 · Hauptansicht</h2>
@@ -94,10 +95,11 @@
       <li><b>Eingang / Gerät</b> – Eingangsspannung mit Marken für Unterspannung (rot) und STOP-Grenze (orange), Gerätetemperatur. Läuft der Lüfter, erscheint das Lüfterrad.</li>
       <li><b>Kanal-Kachel</b>
         <ul>
-          <li>Status-Feld oben (z. B. Laden, Entladen, Balancieren, Fertig). Bei bekannten Fehlern steht hier direkt der Text, z. B. „Balancer notwendig“.</li>
-          <li>Laufzeit, Spannung, Strom, Leistung, mAh, Temperatur.</li>
+          <li>Status-Feld oben (z. B. Laden, Entladen, Balancieren, Pause, Power Output, Fertig). Bei bekannten Fehlern steht hier direkt der Text, z. B. „Balancer notwendig“.</li>
+          <li>Darunter im <b>Zyklus</b> der Durchgang, z. B. „Zyklus 2“ bzw. „Zyklus 1 von 3“, und in der Pause die Zeit („Pause 01:20“ bzw. „Pause – noch 01:40“), siehe Abschnitt 3.</li>
+          <li>Laufzeit, Spannung, Strom, Leistung, mAh, Temperatur. Wurde das Programm in der App gestartet, steht die Spannung in einem <b>Batteriesymbol</b>, dessen Balken zur Zielspannung hin voll wird.</li>
           <li>Zellenzahl, Differenz Δ und – wenn über die App gestartet – <b>Ziel</b> je Zelle.</li>
-          <li><b>Ltg</b> (Leitungswiderstand) links, <b>IR</b> des Akkus rechts, darunter jede Zelle mit Balken und IR. Farben: grün ✓ gut, orange ! erhöht, rot ✗ schlecht.</li>
+          <li><b>Ltg</b> (Leitungswiderstand) links, <b>IR</b> des Akkus rechts, darunter jede Zelle mit Balken, <b>Kapazität je Zelle</b> (mAh) und IR. Farben: grün ✓ gut, orange ! erhöht, rot ✗ schlecht.</li>
           <li>Waage-Symbol: der Balancer gleicht diese Zelle gerade aus.</li>
         </ul></li>
       <li><b>Start / Halten / Weiter</b> (grosser Knopf) und <b>Stopp</b> (rot umrandet).</li>
@@ -114,13 +116,23 @@
   <li><b>Start</b> antippen, Ladeprogramm wählen, dann Betriebsart (Laden, Storage, Entladen, Zyklus, Nur Balancen).</li>
   <li>Die App prüft vorher, ob ein Akku angeschlossen ist und der Kanal frei ist, und kontrolliert danach, ob der Lader wirklich gestartet hat.</li>
   <li><b>Halten</b> unterbricht den Lauf, <b>Weiter</b> setzt ihn fort (der Lader startet das Programm dabei neu). <b>Stopp</b> beendet den Lauf.</li>
+  <li><b>Weiter</b> geht nur für Programme, die in der App gestartet wurden. Wurde der Kanal am Ladegerät gestartet, meldet die App „bitte am Ladegerät fortsetzen“.</li>
 </ol>
+<div class="box">
+  <h3>Zyklus</h3>
+  <ul>
+    <li>Ein Durchgang besteht aus Laden, Pause und Entladen. Die Kanal-Kachel zeigt den Durchgang („Zyklus 2“). Wurde der Zyklus in der App gestartet, steht von Anfang an „Zyklus 1 von 3“ mit der Zykluszahl aus dem Programm.</li>
+    <li>Bei einem Start am Ladegerät erscheint die Anzeige erst ab dem 2. Durchgang und ohne Gesamtzahl – der Lader meldet dafür über USB keine eindeutigen Werte.</li>
+    <li>Die Pause zählt die App selbst mit: „Pause 01:20“, bei Start aus der App „Pause – noch 01:40“. Wird die App mitten in einer Pause gestartet, zählt sie ab diesem Moment.</li>
+  </ul>
+</div>
 <div class="box">
   <h3>Hinweise</h3>
   <ul>
     <li>Der Lader nimmt einen Start über USB nur an, wenn sein <b>Display die Hauptanzeige</b> zeigt. Sonst meldet er „Verbindungsfehler“ (Fehler 1305) – am Lader mit Zurück zur Hauptanzeige wechseln und erneut starten.</li>
     <li>Während ein Programm gespeichert wird, sind die Start-Knöpfe gedimmt, bis „auf Lader geschrieben und geprüft“ erscheint.</li>
-    <li><b>Akku zu Akku</b> („Zu Ausgang → Von Akku zu Akku“) wird von der App <b>nicht unterstützt</b> – direkt am Ladegerät einstellen und starten.</li>
+    <li><b>Akku zu Akku</b> („Zu Ausgang → Von Akku zu Akku“): zuerst den entladenden Kanal in der App starten, danach den ladenden Kanal <b>am Ladegerät</b> mit „Laden“ starten. Einen Start des Partners über USB lehnt der Lader ab oder er koppelt nicht richtig.</li>
+    <li><b>Power (Netzteil):</b> Power-Programme kennen nur „Laden“ und lassen sich auch <b>ohne Akku</b> starten – am besten mit angeschlossenem Verbraucher. Ohne Akku sind nur Power-Programme startbar.</li>
   </ul>
 </div>
 <div class="side">
@@ -129,6 +141,7 @@
     <h3>Rückfragen des Laders</h3>
     <p>Fragt der Lader etwas (z. B. „Regeneratives Entladen starten?“), zeigt die App die Frage mit <b>Ja / Nein</b>. Die Antwort geht direkt an den Lader. Die App beantwortet Rückfragen nie selbst.</p>
     <p>Solange eine Rückfrage offen ist, sendet die App kein STOP – zuerst die Frage beantworten.</p>
+    <p><b>Zellenzahl prüfen:</b> Erkennt der Lader beim Start eine andere Zellenzahl als eingestellt („Einstellung übernehmen?“), erscheint ein eigenes Fenster mit <b>Ja / Nein</b>. Unter Windows kommt das Programmfenster dafür nach vorne.</p>
   </div>
 </div>
 
@@ -163,7 +176,7 @@
 </div>
 
 <h3>Programm-Assistent</h3>
-<p>Der Assistent führt in sechs Schritten durch das Programm. Oben zeigt eine Leiste, wo man steht; ein Tipp auf einen Schrittnamen springt direkt dorthin. Unten: <b>Abbrechen · Zurück · Weiter</b>. Alle Zahlen werden mit Schiebereglern eingestellt (mit −/＋ für Feinschritte), min–max steht jeweils darunter. Seltene Einstellungen sind unter „▸ Für Profis“ eingeklappt.</p>
+<p>Der Assistent führt in sechs Schritten durch das Programm (bei <b>Power</b> nur „Akku“ und „Fertig“). Oben zeigt eine Leiste, wo man steht; ein Tipp auf einen Schrittnamen springt direkt dorthin. Unten: <b>Abbrechen · Zurück · Weiter</b>. Alle Zahlen werden mit Schiebereglern eingestellt (mit −/＋ für Feinschritte), min–max steht jeweils darunter. Seltene Einstellungen sind unter „▸ Für Profis“ eingeklappt.</p>
 <div class="row row3">
   <figure><img src="bilder/10-assistent-akku.png"><figcaption>1 · Akku: Name, Zellen, Kapazität</figcaption></figure>
   <figure><img src="bilder/11-assistent-laden.png"><figcaption>2 · Laden</figcaption></figure>
@@ -181,6 +194,7 @@
   <tr><td>3 · Storage</td><td>Storage-Spannung je Zelle. Profi: Kompensation, beschleunigte Storage.</td></tr>
   <tr><td>4 · Entladen</td><td>Entladestrom mit Entladerate (C), Entlade-Ende je Zelle, Regenerativer Modus (Aus / Zu Eingang / Zu Ausgang). Profi: Entlade-Endstrom.</td></tr>
   <tr><td>5 · Zyklus</td><td>Ablauf (z. B. Laden &gt; Entladen), Zykluszahl, Pausenzeit.</td></tr>
+  <tr><td>Je Akkutyp</td><td><b>NiMH/NiCd:</b> Zellenzahl, Ladeart Normal/Reflex, Delta-Peak, Erhaltungsladung, Laden ab 0 V, Entladespannung. <b>NiZn:</b> Ladeschluss- und Entladespannung. <b>Pb:</b> Zellenzahl, Ladeschluss, Erhaltungsladung (Float), Entladespannung. <b>Power:</b> Ausgangsspannung und Strombegrenzung. Für alle Typen: Sicherheit beim Entladen (Temperatur, Kapazität, Zeit).</td></tr>
   <tr><td>6 · Fertig</td><td>Liste aller Änderungen, Ausgang- und Speicher-Optionen (Vorgangszähler, Log-Intervall, Log nach Fertigstellung, Daten auf SD). „Speichern …“ zeigt eine Rückfrage, schreibt in den Lader und liest zur Kontrolle zurück.</td></tr>
 </table>
 <div class="side">
@@ -217,7 +231,7 @@
 
 <h2>9 · Testversion</h2>
 <ul>
-  <li>Oben steht „Testversion – gültig bis 12.12.2026 12:12“, in den letzten drei Tagen orange mit Restzeit.</li>
+  <li>Oben steht „Testversion – gültig bis 24.01.2027 12:00“, in den letzten drei Tagen orange mit Restzeit.</li>
   <li>Nach Ablauf sind <b>Start</b> sowie <b>Programme anlegen und ändern</b> gesperrt. <b>Stopp, Halten, Weiter</b>, Überwachung, Meldungen und Schutz funktionieren weiter.</li>
   <li>Wird die Uhr des Tablets nach dem Ablauf zurückgestellt, bleibt die Sperre bestehen.</li>
   <li>Die Vollversion <b>ChargeDeck.apk</b> hat kein Ablaufdatum.</li>
@@ -226,11 +240,11 @@
 <h2 class="page">10 · Fehlermeldungen des Laders</h2>
 <table>
   <tr><th>Code</th><th>Anzeige in der App</th><th>Was tun</th></tr>
-  <tr><td>1305</td><td>Verbindungsfehler</td><td>Akku richtig angesteckt? Lader-Display zur Hauptanzeige, dann erneut starten.</td></tr>
+  <tr><td>1305</td><td>Verbindungsfehler (beim Start: „Kanal x: Verbindungsfehler (Fehler 1305)“)</td><td>Akku richtig angesteckt? Lader-Display zur Hauptanzeige, dann erneut starten.</td></tr>
   <tr><td>2001 / 2006</td><td>Verbindungsunterbruch am Ausgang</td><td>Ladekabel und Stecker am Ausgang prüfen.</td></tr>
   <tr><td>2005</td><td>Verbindungsunterbruch am Ausgang bei Entladen</td><td>Kabel am Ausgang prüfen.</td></tr>
   <tr><td>2403</td><td>Balancerkabel</td><td>Balancerkabel prüfen.</td></tr>
-  <tr><td>2800</td><td>Zellenzahl ist höher als eingestellt</td><td>Am Akku sind mehr Zellen als im Programm eingestellt: Zellenzahl im Programm prüfen bzw. richtigen Akku anstecken.</td></tr>
+  <tr><td>2800</td><td>Zellenzahl prüfen / Zellenzahl ist höher als eingestellt</td><td>Rückfrage „Einstellung übernehmen?“ mit Ja/Nein beantworten. Sonst Zellenzahl im Programm prüfen bzw. richtigen Akku anstecken.</td></tr>
   <tr><td>3000</td><td>Balancer notwendig</td><td>Balancerkabel anstecken oder Ladeart „Ohne Bal.“ wählen.</td></tr>
   <tr><td>andere</td><td>„FEHLER“ und „Fehler xxxx – unbekannt“</td><td>Meldung am Lader-Display lesen.</td></tr>
 </table>
@@ -241,7 +255,8 @@
   <tr><td>App findet den Lader nicht</td><td>OTG-Kabel richtig herum (Host-Ende am Tablet) bzw. OTG-Adapter + Datenkabel verwenden; am DX8 USB PD = AUS; USB-Zugriff für ChargeDeck erlauben; Kabel ab- und wieder anstecken.</td></tr>
   <tr><td>Start wird abgelehnt</td><td>Lader-Display in die Hauptanzeige bringen; Akku und Balancer prüfen.</td></tr>
   <tr><td>Start-Knopf fehlt</td><td>Die Programme werden noch gelesen – kurz warten.</td></tr>
-  <tr><td>Start-Knopf gedimmt</td><td>Kein Akku erkannt, ein Programm wird gerade gespeichert oder die Testversion ist abgelaufen.</td></tr>
+  <tr><td>Start-Knopf gedimmt</td><td>Kein Akku erkannt (ohne Akku sind nur Power-Programme startbar), ein Programm wird gerade gespeichert oder die Testversion ist abgelaufen.</td></tr>
+  <tr><td>„Weiter“ geht nicht</td><td>Der Kanal wurde am Ladegerät gestartet – am Ladegerät fortsetzen.</td></tr>
   <tr><td>Kein Zugriff, obwohl verbunden</td><td>Andere Programme, die den Lader per USB nutzen (z. B. am PC), schliessen. Es kann immer nur ein Programm gleichzeitig mit dem Lader sprechen.</td></tr>
   <tr><td>Meldungen ohne Ton</td><td>Medienlautstärke am Tablet erhöhen; Benachrichtigungen für ChargeDeck erlauben.</td></tr>
 </table>
