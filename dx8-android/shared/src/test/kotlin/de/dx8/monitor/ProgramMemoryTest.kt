@@ -67,8 +67,10 @@ class ProgramMemoryTest {
         assertTrue(li.containsAll(listOf("Ladeschluss je Zelle", "Storage je Zelle", "Entlade-Ende je Zelle", "Ladestrom", "Kapazität (0 = ignorieren)")))
         assertEquals(8, li.size)
         val ni = PM.fields(5).map { it.label }
-        assertEquals(5, ni.size)
+        assertEquals(listOf("Kapazität (0 = ignorieren)", "Ladestrom", "Entladestrom"), ni)   // Ni: ohne Endstrom (Delta-Peak)
         assertTrue(ni.none { it.contains("Zelle") })
+        assertEquals(emptyList<String>(), PM.fields(9).map { it.label })                      // Power: eigene Felder
+        assertEquals(5, PM.fields(7).size)                                                    // NiZn: wie Li ohne Zellspannungen
         for (t in 0..4) assertEquals(8, PM.fields(t).size)
         assertEquals(9, PM.CELL_OPTIONS.size); assertEquals("Auto", PM.CELL_OPTIONS[0]); assertEquals("8S", PM.CELL_OPTIONS[8])
     }

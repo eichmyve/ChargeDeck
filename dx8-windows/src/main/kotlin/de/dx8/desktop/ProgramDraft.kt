@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import de.dx8.monitor.OPERATIONS
 import de.dx8.monitor.Program
 import de.dx8.monitor.ProgramMemory
+import de.dx8.monitor.ProgramExtras
 
 /**
  * Arbeitsstand des Programm-Assistenten (gleiche Regeln wie [de.dx8.monitor.MainActivity.editProgram]):
@@ -35,8 +36,21 @@ class ProgramDraft(val p: Program, val isNew: Boolean, private val existingNames
     var step by mutableStateOf(0)
     val proOpen = mutableStateListOf(*Array(STEPS.size) { false })
     val isLi = p.type <= 4
+    /** Ladeart mit Balancer-Wahl: Li-Typen und NiZn (am DX8 bestaetigt). */
+    val usesBal = de.dx8.monitor.ProgramExtras.usesBalancer(p.type)
+    val isPower = p.type == de.dx8.monitor.ProgramExtras.POWER
     val fields = PM.fields(p.type)
     val vo = Program.voltOffsets(p.type)
+
+    // Typ-spezifische Zusatzfelder (Ni, NiZn, Pb, Power, Sicherheit) – eigene Arbeitskopie, beim Speichern uebernommen
+    val sections = de.dx8.monitor.ProgramExtras.sections(p.type)
+    var ex by mutableStateOf(p.raw.copyOf().also { if (isNew) de.dx8.monitor.ProgramExtras.fixUnwritten(it) })
+    private val exTouched = HashSet<Int>()
+    /** Aufgeklappte Profi-Abschnitte der Zusatzfelder. */
+    val exOpen = mutableStateListOf(*Array(sections.size) { false })
+    fun editEx(item: de.dx8.monitor.ProgramExtras.Item, edit: (ByteArray) -> Unit) {
+        val w = ex.copyOf(); edit(w); ex = w; exTouched += item.off
+    }
 
     var name by mutableStateOf(if (isNew) (p.name + "_Kopie").take(PM.NAME_MAX) else p.name)
     var cells by mutableStateOf(p.liCells.coerceIn(0, 8))
@@ -107,7 +121,7 @@ class ProgramDraft(val p: Program, val isNew: Boolean, private val existingNames
         else "Abschaltung: nur Abschaltstrom (ohne Balancer)"
 
     /** Regler "Lade-Endstrom" aktiv? (ohne Balancer immer, sonst nur, wenn die Abschaltung den Strom nutzt) */
-    fun endCurrentEnabled() = !readOnly && (!isLi || PM.endCurrentEditable(chargeMode, endMode))
+    fun endCurrentEnabled() = !readOnly && (!usesBal || PM.endCurrentEditable(chargeMode, endMode))
 
     /** Untermenue uebernehmen: [edit] aendert eine Kopie der Arbeitsdaten. */
     fun editWork(edit: (ByteArray) -> Unit) { val w = work.copyOf(); edit(w); work = w }
@@ -121,9 +135,20 @@ class ProgramDraft(val p: Program, val isNew: Boolean, private val existingNames
     fun collect(): Result {
         val nm = work.copyOf()
         val changes = ArrayList<String>()
-        if (isLi) {
+        if (usesBal) {
             PM.setChargeMode(nm, chargeMode)
             changes.addAll(PM.chargeExtraChanges(p.raw, nm))
+        }
+        // Typ-spezifische Zusatzfelder uebernehmen (bewegte Regler muessen im erlaubten Bereich liegen)
+        val X = de.dx8.monitor.ProgramExtras
+        for (it in X.items(p.type)) {
+            if (it is ProgramExtras.Num && it.off in exTouched && !it.field.inRange(it.field.raw(ex)))
+                return Result.Error("${it.label}: erlaubt ${it.field.range()}")
+            PM.put(nm, it.off, it.size, PM.get(ex, it.off, it.size))
+        }
+        if (isNew) X.fixUnwritten(nm)
+        changes.addAll(X.changes(p.type, p.raw, nm))
+        if (isLi) {
             PM.put(nm, PM.STO_COMP.off, PM.STO_COMP.size, stoComp)
             PM.put(nm, PM.OFF_FAST_STO, 1, if (fastSto) 1 else 0)
         }
@@ -185,6 +210,6 @@ class ProgramDraft(val p: Program, val isNew: Boolean, private val existingNames
         if (isNew) PM.put(nm, 0, 2, PM.USE_CUSTOM.toLong())      // eigenes Programm
         if (!isNew && runCount != PM.runCounter(p.raw).toLong()) changes += "Vorgangszähler:  ${PM.runCounter(p.raw)} → $runCount"
         PM.put(nm, PM.OFF_RUNCOUNT, 2, runCount)
-        return Result.Ok(nm, changes, nmText)
+        return Result.Ok(nm, changes.distinct(), nmText)
     }
 }

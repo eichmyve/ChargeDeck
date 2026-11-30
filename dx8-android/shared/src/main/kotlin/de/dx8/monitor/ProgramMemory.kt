@@ -106,7 +106,8 @@ object ProgramMemory {
         if (vo != null && vr != null)
             f += Field("Entlade-Ende je Zelle", vo[2], 2, 1000, "V", vr[2].first, vr[2].second, 3, 0.01)
         f += Field("Entlade-Endstrom", 0x68, 2, 1, "%", 1.0, 100.0, 0, 1.0)
-        return f
+        // Ni/Pb ohne Endstrom-Felder, Power ohne Lade-/Entladewerte (typ-spezifisch: ProgramExtras)
+        return f.filter { ProgramExtras.showsField(type, it.off) }
     }
 
     /**

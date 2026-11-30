@@ -62,6 +62,7 @@ import de.dx8.monitor.OPERATIONS
 import de.dx8.monitor.Program
 import de.dx8.monitor.ProgramList
 import de.dx8.monitor.ProgramMemory
+import de.dx8.monitor.ProgramExtras
 import kotlin.math.roundToInt
 
 private fun c(argb: Int) = Color(argb)
@@ -344,6 +345,36 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                 modifier = Modifier.padding(top = 14.dp, bottom = 4.dp).clickable { d.proOpen[i] = !d.proOpen[i] })
             if (d.proOpen[i]) content()
         }
+        // Typ-spezifische Zusatzfelder (Ni, NiZn, Pb, Power, Sicherheit) fuer diesen Schritt
+        @Composable fun extraItems(s: ProgramExtras.Section) {
+            for (item in s.items) when (item) {
+                is ProgramExtras.Num -> FieldSlider(t, item.field, item.field.raw(d.ex), !ro) { v ->
+                    d.editEx(item) { PM.put(it, item.off, item.size, v) }
+                }
+                is ProgramExtras.Choice -> LabeledRow(t, item.label) {
+                    val cur = PM.get(d.ex, item.off, item.size).toInt()
+                    val known = cur - item.first in item.options.indices
+                    Choice(t, if (known) item.options else item.options + "Wert $cur (vom Lader)",
+                        if (known) cur - item.first else item.options.size, !ro, Modifier.weight(1f)) { idx ->
+                        if (idx in item.options.indices) d.editEx(item) { PM.put(it, item.off, item.size, (idx + item.first).toLong()) }
+                    }
+                }
+                is ProgramExtras.Toggle -> CheckRow(t, item.label, item.isOn(d.ex), !ro) { on -> d.editEx(item) { item.set(it, on) } }
+            }
+        }
+        @Composable fun extras(step: Int) {
+            d.sections.forEachIndexed { si, s ->
+                if (s.step != step) return@forEachIndexed
+                if (s.pro) {
+                    Text((if (d.exOpen[si]) "▾ " else "▸ ") + s.title, color = c(t.accent), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp).clickable { d.exOpen[si] = !d.exOpen[si] })
+                    if (d.exOpen[si]) extraItems(s)
+                } else {
+                    if (s.title.isNotEmpty()) Heading(t, s.title)
+                    extraItems(s)
+                }
+            }
+        }
 
         when (d.step) {
             0 -> {   // Akku
@@ -356,12 +387,16 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                     Label(t, d.packText(), color = t.accent)
                 }
                 field(0x28)
+                extras(0)
+                if (d.isPower) Label(t, "Netzteil-Betrieb: Der Ausgang liefert diese Spannung mit der Strombegrenzung. " +
+                        "Laden, Storage, Entladen und Zyklus gelten für dieses Programm nicht.")
             }
             1 -> {   // Laden
                 opBox(0); opBox(4)
                 field(0x62)
-                Label(t, d.rate(0x62)?.let { "Laderate: $it" } ?: "Laderate: Kapazität eingeben", color = t.accent)
-                if (d.isLi) {
+                if (d.indexOf(0x62) >= 0)
+                    Label(t, d.rate(0x62)?.let { "Laderate: $it" } ?: "Laderate: Kapazität eingeben", color = t.accent)
+                if (d.usesBal) {
                     LabeledRow(t, "Ladeart") {
                         Choice(t, PM.chargeModeOptions(PM.chargeMode(p.raw)),
                             if (d.chargeMode in PM.CHARGE_MODES.indices) d.chargeMode else PM.CHARGE_MODES.size, !ro, Modifier.weight(1f)) {
@@ -373,19 +408,19 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                     Label(t, d.chargeInfo())
                 }
                 field(d.vo?.get(0))
-                pro(1) {
+                extras(1)
+                if (d.indexOf(0x66) >= 0) pro(1) {
                     field(0x66, d.endCurrentEnabled())
-                    if (d.isLi) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.endInfo(), color = c(t.textDim), fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            LinkButton(t, "Ändern …", PM.endModeEditable(d.chargeMode)) { sub = "end" }
-                        }
-                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            LinkButton(t, "Erweitert …", modifier = Modifier.weight(1f)) { sub = "adv" }
-                            LinkButton(t, "Sicherheit …", modifier = Modifier.weight(1f)) { sub = "safe" }
-                        }
+                    if (d.usesBal) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(d.endInfo(), color = c(t.textDim), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        LinkButton(t, "Ändern …", PM.endModeEditable(d.chargeMode)) { sub = "end" }
+                    }
+                    if (d.isLi) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LinkButton(t, "Erweitert …", modifier = Modifier.weight(1f)) { sub = "adv" }
+                        LinkButton(t, "Sicherheit …", modifier = Modifier.weight(1f)) { sub = "safe" }
                     }
                 }
+                if (d.isPower) Label(t, "Netzteil-Betrieb: Einstellungen im Schritt „Akku“.")
             }
             2 -> {   // Storage
                 opBox(1)
@@ -399,8 +434,10 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
             3 -> {   // Entladen
                 opBox(2)
                 field(0x64)
-                Label(t, d.rate(0x64)?.let { "Entladerate: $it" } ?: "Entladerate: Kapazität eingeben", color = t.accent)
+                if (d.indexOf(0x64) >= 0)
+                    Label(t, d.rate(0x64)?.let { "Entladerate: $it" } ?: "Entladerate: Kapazität eingeben", color = t.accent)
                 field(d.vo?.get(2))
+                extras(3)
                 LabeledRow(t, "Regenerativer Modus") {
                     Choice(t, PM.regenOptions(d.regenOld), d.regenIdx, !ro, Modifier.weight(1f)) { d.regenIdx = it }
                 }
@@ -420,7 +457,7 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                 Label(t, "Zu Eingang: nur wenn die aktive Eingangsquelle Rückspeisung erlaubt (Einstellungen am Lader → Eingangsquellen). " +
                         "Zu Ausgang: Verbraucher, Spannungs- und Stromgrenze einstellen. " +
                         "Beim Start fragt der Lader nach – Ja = regenerativ, Nein = normal.")
-                pro(3) { field(0x68) }
+                if (d.indexOf(0x68) >= 0) pro(3) { field(0x68) }
             }
             4 -> {   // Zyklus
                 opBox(3)

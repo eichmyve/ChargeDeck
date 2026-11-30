@@ -342,6 +342,7 @@ class AppModel {
                 check += (PM.OFF_REG_CH_MODE..PM.OFF_REG_CH_CURR + 1).toList()
                 check += PM.OUTPUT_OPTION_BYTES
                 check += PM.CHARGE_EXTRA_BYTES
+                check += de.dx8.monitor.ProgramExtras.bytes(p.type)          // typ-spezifische Felder (Ni, Pb, Power …)
                 for (f in d.fields) for (i in 0 until f.size) check += f.off + i
                 val bad = check.filter { back[it] != mem[it] }
                 if (bad.isNotEmpty())

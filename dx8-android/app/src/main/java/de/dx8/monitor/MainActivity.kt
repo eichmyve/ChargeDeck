@@ -1365,6 +1365,7 @@ class MainActivity : Activity() {
         // Arbeitskopie fuer die Lade-Untermenues (Ladeart → Ändern, Ladeendstrom → Ändern, Erweitert, Sicherheit)
         val work = p.raw.copyOf()
         val isLi = p.type <= 4
+        val usesBal = ProgramExtras.usesBalancer(p.type)      // Ladeart mit Balancer: Li und NiZn
         var chargeMode = PM.chargeMode(p.raw)
         var endSlider: ProgSlider? = null
         var tvChargeInfo: TextView? = null
@@ -1372,7 +1373,7 @@ class MainActivity : Activity() {
         var btnBal: TextView? = null
         var btnEnd: TextView? = null
         fun refreshCharge() {
-            if (!isLi) return
+            if (!usesBal) return
             val endMode = PM.get(work, PM.OFF_LI_BAL_END, 1).toInt()
             tvChargeInfo?.text = if (chargeMode == PM.MODE_NO_BAL) "ohne Balancer"
                 else "Bal. Start: ${PM.balStartName(PM.get(work, PM.OFF_BAL_START, 1).toInt())}" +
@@ -1487,16 +1488,6 @@ class MainActivity : Activity() {
             when (f.off) {
                 0x62 -> tvChgRate = label("").apply { setTextColor(Ui.t.accent) }.also { box.addView(it) }
                 0x64 -> tvDisRate = label("").apply { setTextColor(Ui.t.accent) }.also { box.addView(it) }
-                0x68 -> {   // Ende ENTLADEN: Regenerativer Modus (Hauptseite), danach Schritt ZYKLUS
-                    pages[3].addView(regenBox)
-                    box = pages[4]
-                    val cm = PM.get(p.raw, PM.OFF_CYCLE_MODE, 1).toInt()
-                    spCycle = Spinner(this).apply {
-                        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, PM.cycleModeOptions(cm))
-                        setSelection(if (cm in PM.CYCLE_MODES.indices) cm else PM.CYCLE_MODES.size); isEnabled = !readOnly
-                    }.also { row("Zyklus Modus", it) }
-                    for (cf in PM.CYCLE_FIELDS) slCycle += progSlider(box, cf, cf.raw(p.raw), !readOnly)
-                }
             }
             if (isLi && vo != null && f.off == vo[1]) {   // Storage je Zelle -> Profi: Kompensation, beschleunigte Storage
                 slStoComp = progSlider(pros[2], PM.STO_COMP, PM.STO_COMP.raw(p.raw), !readOnly)
@@ -1505,7 +1496,7 @@ class MainActivity : Activity() {
                 }.also { pros[2].addView(it) }
             }
             box = placeFor(f.off)
-            if (!isLi) continue
+            if (!usesBal) continue          // Ladeart/Balancer: Li-Typen und NiZn
             when (f.off) {
                 0x62 -> {   // Ladeart + Ändern
                     val cur = chargeMode
@@ -1546,6 +1537,65 @@ class MainActivity : Activity() {
                     })
                 }
             }
+        }
+        // Typ-spezifische Zusatzfelder (Ni, NiZn, Pb, Power, Sicherheit beim Entladen) – Lage und Grenzen: ProgramExtras
+        val X = ProgramExtras
+        val exNums = ArrayList<Pair<ProgramExtras.Num, ProgSlider>>()
+        val exChoices = ArrayList<Pair<ProgramExtras.Choice, Spinner>>()
+        val exToggles = ArrayList<Pair<ProgramExtras.Toggle, CheckBox>>()
+        val exBase = p.raw.copyOf().also { if (isNew) X.fixUnwritten(it) }
+        for (s in X.sections(p.type)) {
+            val page = pages[s.step]
+            val target = if (!s.pro) page else LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; visibility = if (expandPro) View.VISIBLE else View.GONE
+            }
+            if (s.pro) {
+                page.addView(text(14f, bold = true).apply {
+                    setTextColor(Ui.t.accent); setPadding(0, dp(14), 0, dp(4)); isClickable = true
+                    fun upd() { text = (if (target.visibility == View.VISIBLE) "▾ " else "▸ ") + s.title }
+                    upd()
+                    setOnClickListener { target.visibility = if (target.visibility == View.VISIBLE) View.GONE else View.VISIBLE; upd() }
+                })
+                page.addView(target)
+            } else if (s.title.isNotEmpty()) page.addView(text(15f, bold = true).apply { text = s.title; setPadding(0, dp(10), 0, dp(2)) })
+            for (item in s.items) when (item) {
+                is ProgramExtras.Num -> exNums += item to progSlider(target, item.field, item.field.raw(exBase), !readOnly)
+                is ProgramExtras.Choice -> {
+                    val cur = PM.get(exBase, item.off, item.size).toInt()
+                    val known = cur - item.first in item.options.indices
+                    val sp = Spinner(this).apply {
+                        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                            if (known) item.options else item.options + "Wert $cur (vom Lader)")
+                        setSelection(if (known) cur - item.first else item.options.size); isEnabled = !readOnly
+                    }
+                    target.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, 0)
+                        addView(text(14f).apply { text = item.label; minWidth = dp(110); setPadding(0, 0, dp(8), 0) })
+                        addView(sp)
+                    })
+                    exChoices += item to sp
+                }
+                is ProgramExtras.Toggle -> exToggles += item to CheckBox(this).apply {
+                    text = item.label; isChecked = item.isOn(exBase); isEnabled = !readOnly
+                }.also { target.addView(it) }
+            }
+        }
+        if (p.type == X.POWER) {
+            pages[0].addView(label("Netzteil-Betrieb: Der Ausgang liefert diese Spannung mit der Strombegrenzung. " +
+                    "Laden, Storage, Entladen und Zyklus gelten für dieses Programm nicht."))
+            pages[1].addView(label("Netzteil-Betrieb: Einstellungen im Schritt „Akku“."))
+        }
+
+        // Ende ENTLADEN: Regenerativer Modus (Hauptseite), danach Schritt ZYKLUS – fuer alle Akkutypen
+        pages[3].addView(regenBox)
+        box = pages[4]
+        run {
+            val cm = PM.get(p.raw, PM.OFF_CYCLE_MODE, 1).toInt()
+            spCycle = Spinner(this).apply {
+                adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, PM.cycleModeOptions(cm))
+                setSelection(if (cm in PM.CYCLE_MODES.indices) cm else PM.CYCLE_MODES.size); isEnabled = !readOnly
+            }.also { row("Zyklus Modus", it) }
+            for (cf in PM.CYCLE_FIELDS) slCycle += progSlider(box, cf, cf.raw(p.raw), !readOnly)
         }
         refreshCharge()
         refreshRate()
@@ -1657,10 +1707,23 @@ class MainActivity : Activity() {
                 // Arbeitskopie: enthaelt schon die Werte aus den Lade-Untermenues
                 val nm = work.copyOf()
                 val changes = ArrayList<String>()
-                if (isLi) {
+                if (usesBal) {
                     PM.setChargeMode(nm, chargeMode)
                     changes.addAll(PM.chargeExtraChanges(p.raw, nm))
                 }
+                // Typ-spezifische Zusatzfelder (bewegte Regler muessen im erlaubten Bereich liegen)
+                if (isNew) X.fixUnwritten(nm)
+                for ((item, sl) in exNums) {
+                    val raw = sl.get()
+                    if (sl.touched() && !item.field.inRange(raw)) { notify("${item.label}: erlaubt ${item.field.range()}"); return null }
+                    PM.put(nm, item.off, item.size, raw)
+                }
+                for ((item, sp) in exChoices) {
+                    val idx = sp.selectedItemPosition
+                    if (idx in item.options.indices) PM.put(nm, item.off, item.size, (idx + item.first).toLong())
+                }
+                for ((item, cb) in exToggles) item.set(nm, cb.isChecked)
+                changes.addAll(X.changes(p.type, p.raw, nm))
                 // Storage (Kompensation, beschleunigt) und Zyklus (Modus, Anzahl, Pause)
                 slStoComp?.let { PM.put(nm, PM.STO_COMP.off, PM.STO_COMP.size, it.get()) }
                 cbFastSto?.let { PM.put(nm, PM.OFF_FAST_STO, 1, if (it.isChecked) 1 else 0) }
@@ -1735,7 +1798,7 @@ class MainActivity : Activity() {
                 val rc = slRunCount.get()
                 if (!isNew && rc != PM.runCounter(p.raw).toLong()) changes += "Vorgangszähler:  ${PM.runCounter(p.raw)} → $rc"
                 PM.put(nm, PM.OFF_RUNCOUNT, 2, rc)
-                return Triple(nm, changes, name)
+                return Triple(nm, changes.distinct(), name)
         }
 
         // ---------------- Assistent: Kopf (Fortschritt + Schritt-Titel), Seiten, Knöpfe
@@ -1885,6 +1948,7 @@ class MainActivity : Activity() {
                 check += (ProgramMemory.OFF_REG_CH_MODE..ProgramMemory.OFF_REG_CH_CURR + 1).toList()
                 check += ProgramMemory.OUTPUT_OPTION_BYTES
                 check += ProgramMemory.CHARGE_EXTRA_BYTES
+                check += ProgramExtras.bytes(p.type)                   // typ-spezifische Felder (Ni, Pb, Power …)
                 for (f in fields) for (i in 0 until f.size) check += f.off + i
                 val bad = check.filter { back[it] != mem[it] }
                 if (bad.isNotEmpty())

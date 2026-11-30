@@ -32,6 +32,20 @@ fun main(args: Array<String>) {
             File(args[i + 1]).writeText(r); kotlin.system.exitProcess(0)
         }
     }
+    // Zustand beider Kanaele nur lesen: --channels
+    if ("--channels" in args) {
+        val dev = WinHidLink.open()
+        try {
+            val c = de.dx8.monitor.ChargerControl(dev)
+            for (k in 0..1) c.channel(k).let { ch ->
+                println("Kanal ${k + 1}: ${ch.runText} (Code ${ch.run}) · %.3f V · %+.2f A · %d mAh · Laufzeit %d s".format(
+                    ch.uoutV, ch.currentA, ch.capMah, ch.ts / 1000))
+            }
+        } finally { dev.close() }
+        kotlin.system.exitProcess(0)
+    }
+    // Programme nur lesen und als Uebersicht ausgeben (zum Vergleich mit dem Display): --dump-programs <ordner>
+    args.indexOf("--dump-programs").let { i -> if (i >= 0) { dumpPrograms(File(args[i + 1])); kotlin.system.exitProcess(0) } }
     val shot = args.indexOf("--screenshot")
     if (shot >= 0) {
         val open = args.indexOf("--open").let { if (it >= 0) args.getOrNull(it + 1) else null }
@@ -86,6 +100,61 @@ fun main(args: Array<String>) {
 }
 
 /**
+ * Alle Programme vom DX8 am USB lesen (nur wenn beide Kanaele frei sind) und als Text-Uebersicht plus Rohabbilder
+ * ablegen. Schreibt nur die Speicherauswahl 0x8001 (wie die App beim Lesen) und stellt sie danach zurueck.
+ */
+private fun dumpPrograms(dir: File) {
+    val PM = de.dx8.monitor.ProgramMemory
+    dir.mkdirs()
+    val dev = WinHidLink.open()
+    try {
+        val ctl = de.dx8.monitor.ChargerControl(dev)
+        val chs = listOf(ctl.channel(0), ctl.channel(1))
+        de.dx8.monitor.ChannelLogic.lockReason(chs)?.let { println("ABBRUCH: $it"); return }
+        val list = de.dx8.monitor.Program.readAll(dev)
+        val sb = StringBuilder()
+        for (p in list) {
+            val m = p.raw
+            File(dir, "mem_%02d_slot%02d.bin".format(p.pos, p.slot)).writeBytes(m)
+            sb.append("=== %02d  %s   (Platz %d, %s%s)\n".format(p.pos, p.name, p.slot, p.typeName,
+                if (p.isBuiltIn) ", Standardprogramm" else ""))
+            sb.append("Betriebsarten aktiv: " + de.dx8.monitor.OPERATIONS.filter { p.opEnabled(it.second) }.joinToString { it.first } + "\n")
+            if (p.type <= 4) sb.append("Zellen: ${PM.CELL_OPTIONS[p.liCells.coerceIn(0, 8)]}\n")
+            for (f in PM.fields(p.type)) sb.append("  %-28s %s %s\n".format(f.label, f.show(m), f.unit))
+            if (p.type <= 4) {
+                sb.append("  %-28s %s\n".format("Ladeart", PM.chargeModeName(PM.chargeMode(m))))
+                sb.append("  %-28s %s\n".format("Bal. Start", PM.balStartName(PM.get(m, PM.OFF_BAL_START, 1).toInt())))
+                sb.append("  %-28s %s\n".format("Ladeendstrom-Abschaltung", PM.endModeName(PM.get(m, PM.OFF_LI_BAL_END, 1).toInt())))
+                for (f in PM.BAL_FIELDS + PM.RESTORE_FIELDS) sb.append("  %-28s %s\n".format(f.label, f.text(f.raw(m))))
+                sb.append("  %-28s %s\n".format("Verzögertes Nachladen", if (PM.get(m, PM.OFF_KEEP_CHARGE, 1) != 0L) "an" else "aus"))
+                sb.append("  %-28s %s\n".format(PM.STO_COMP.label, PM.STO_COMP.text(PM.STO_COMP.raw(m))))
+                sb.append("  %-28s %s\n".format("Beschleunigte Storage", if (PM.get(m, PM.OFF_FAST_STO, 1) != 0L) "an" else "aus"))
+            }
+            for (f in PM.SAFETY_FIELDS) sb.append("  %-28s %s\n".format(f.label, f.text(f.raw(m))))
+            for (x in de.dx8.monitor.ProgramExtras.items(p.type).filter { it.off !in PM.SAFETY_FIELDS.map { f -> f.off } })
+                sb.append("  %-28s %s\n".format(x.label, de.dx8.monitor.ProgramExtras.text(x, m)))
+            sb.append("  %-28s %s\n".format("Zyklus Modus", PM.cycleModeName(PM.get(m, PM.OFF_CYCLE_MODE, 1).toInt())))
+            for (f in PM.CYCLE_FIELDS) sb.append("  %-28s %s\n".format(f.label, f.text(f.raw(m))))
+            val regen = PM.get(m, PM.OFF_REGEN, 2).toInt()
+            sb.append("  %-28s %s\n".format("Regenerativ", PM.regenName(regen)))
+            if (regen == 2) {
+                sb.append("  %-28s %s\n".format("Ausgang verbinden", PM.outputLoadName(PM.get(m, PM.OFF_REG_CH_MODE, 1).toInt())))
+                for (f in listOf(PM.OUT_VOLT, PM.OUT_CURR)) sb.append("  %-28s %s\n".format(f.label, f.text(f.raw(m))))
+            }
+            sb.append("  %-28s %s · Log %s · Log nach Fertig %s · SD %s · Zähler %d\n\n".format("Ausgang/Speicher",
+                PM.channelModeName(m), PM.logIntervalText(m), PM.autoSaveName(m), if (PM.saveToSd(m)) "Ja" else "Nein", PM.runCounter(m)))
+        }
+        File(dir, "programme.txt").writeText(sb.toString())
+        // Systembereich (nur lesen) – z. B. um Werte zu finden, die nicht im Programmspeicher stehen
+        val sys = de.dx8.monitor.ChargerInfo.read(dev).sys
+        File(dir, "system.txt").writeText(sys.withIndex().joinToString("\n") { (i, v) -> "%3d (0x%02X): %d".format(i, i, v) })
+        println("${list.size} Programme gelesen -> ${File(dir, "programme.txt").absolutePath}")
+    } finally {
+        dev.close()
+    }
+}
+
+/**
  * Demo-Ansicht als PNG rendern (ohne sichtbares Fenster).
  * open: programs | template | start | wizard:SCHRITT[:PROGRAMMPOS][:pro]  (Fenster, die zusaetzlich offen sein sollen)
  */
@@ -103,7 +172,7 @@ private fun screenshot(out: File, theme: AppTheme, open: String?, zoom: Float, w
             "wizard" -> {
                 val pos = o.getOrNull(2)?.toIntOrNull() ?: 0
                 model.programs.getOrNull(pos)?.let { model.editProgram(it, false, o.getOrNull(1)?.toIntOrNull() ?: 0) }
-                if ("pro" in o) model.wizard?.let { w -> for (i in w.proOpen.indices) w.proOpen[i] = true }
+                if ("pro" in o) model.wizard?.let { w -> for (i in w.proOpen.indices) w.proOpen[i] = true; for (i in w.exOpen.indices) w.exOpen[i] = true }
             }
         }
     }
