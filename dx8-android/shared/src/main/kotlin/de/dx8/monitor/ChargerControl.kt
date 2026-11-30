@@ -35,7 +35,8 @@ class ChargerControl(
     fun start(p: Program, op: Int, k: Int, otherAkkuZuAkku: Boolean?, forced: Boolean = false): Boolean {
         var c = channel(k)
         if (c.isActive || c.currentA != 0.0) throw Dx8Refusal("Kanal ${k + 1} läuft", "Kanal ${k + 1} läuft gerade – erst Halten/Stopp")
-        if (c.noBattery || c.uoutV > 36.0) throw Dx8Refusal("Kein Akku", "Kanal ${k + 1}: kein Akku angeschlossen")
+        if (!ChannelLogic.canStartProgram(c, p))
+            throw Dx8Refusal("Kein Akku", "Kanal ${k + 1}: kein Akku angeschlossen – ohne Akku nur Netzteil-Programme (Power)")
         // Partner-Kanal wartet (Akku zu Akku)? Dann nicht ueber USB starten – stoert die Kopplung
         val other = channel(1 - k)
         val both = if (k == 0) listOf(c, other) else listOf(other, c)

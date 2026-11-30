@@ -787,7 +787,10 @@ class MainActivity : Activity() {
         if (demo) { if (programs.isEmpty()) loadDemoPrograms(); chooseProgram(k); return }  // Demo: nur Auswahl zeigen
         val c = last[k] ?: run { notify("Noch keine Daten von Kanal ${k + 1}"); return }
         if (c.isActive || c.currentA != 0.0) { notify("Kanal ${k + 1} läuft gerade – erst Halten/Stopp"); return }
-        if (c.noBattery || c.uoutV > 36.0) { notify("Kanal ${k + 1}: kein Akku angeschlossen"); return }
+        // ohne Akku nur Netzteil-Programme (Power); sind die Programme schon gelesen und es gibt keins, gleich melden
+        if (ChannelLogic.noBatteryAtOutput(c) && programs.isNotEmpty() && programs.none { it.type == ChannelLogic.TYPE_POWER }) {
+            notify("Kanal ${k + 1}: kein Akku angeschlossen"); return
+        }
         when (ChannelLogic.partnerCheck(k, last.toList(), otherAkkuZuAkku(1 - k))) {
             ChannelLogic.PartnerCheck.BLOCK -> {
                 popup("Kanal ${k + 1} nicht starten", ChannelLogic.partnerWaitingReason(k, last.toList()) ?: ""); return
@@ -816,6 +819,9 @@ class MainActivity : Activity() {
 
     private fun chooseOperation(k: Int, p: Program) {
         // nur Betriebsarten anbieten, die im Programm am Lader als "aktiv" markiert sind
+        if (!ChannelLogic.canStartProgram(last[k], p)) {
+            notify("Kanal ${k + 1}: kein Akku angeschlossen – ohne Akku nur Netzteil-Programme (Power)"); return
+        }
         val ops = OPERATIONS.filter { p.opEnabled(it.second) }
         if (ops.isEmpty()) { notify("%02d %s: keine Betriebsart aktiv – am Lader im Programm aktivieren".format(p.pos, p.name)); return }
         // zuletzt gewaehlte Betriebsart vorauswaehlen, sonst die erste aktive
@@ -823,6 +829,7 @@ class MainActivity : Activity() {
         val c = last[k]
         val akku = when {
             c == null -> ""
+            ChannelLogic.noBatteryAtOutput(c) -> "  (kein Akku, Ausgang offen)"
             c.cells.isEmpty() -> "  (Akku %.2f V, ohne Balancer)".format(c.uoutV)
             else -> "  (Akku ${c.cells.size}S, %.2f V)".format(c.uoutV)
         }
@@ -844,7 +851,7 @@ class MainActivity : Activity() {
             // direkt vor dem Start nochmal pruefen
             var c = readChannel(d, k)
             if (c.isActive || c.currentA != 0.0) throw Dx8Exception("Kanal läuft")
-            if (c.uoutV > 36.0) throw Dx8Exception("kein Akku")
+            if (!ChannelLogic.canStartProgram(c, p)) throw Dx8Exception("kein Akku")
             // Partner-Kanal wartet (Akku zu Akku)? Dann nicht ueber USB starten – stoert die Kopplung
             val other = readChannel(d, 1 - k)
             val both = if (k == 0) listOf(c, other) else listOf(other, c)
@@ -912,7 +919,7 @@ class MainActivity : Activity() {
         // Akku zu Akku: Partner wartet -> Start dieses Kanals nur am Ladegeraet (gedimmt, Tippen erklaert warum)
         val partnerWaits = act == MainAct.START &&
                 ChannelLogic.partnerCheck(k, last.toList(), otherAkkuZuAkku(1 - k)) == ChannelLogic.PartnerCheck.BLOCK
-        btnMain[k]!!.alpha = if (ChannelLogic.mainDimmed(c) || partnerWaits || ChannelLogic.startBlocked(act, savingProgram || trialExpired())) 0.4f else 1f
+        btnMain[k]!!.alpha = if (ChannelLogic.mainDimmed(c, programs.any { it.type == ChannelLogic.TYPE_POWER }) || partnerWaits || ChannelLogic.startBlocked(act, savingProgram || trialExpired())) 0.4f else 1f
         // "Start" erst zeigen, wenn die Programme gelesen sind (Halten/Weiter immer)
         btnMain[k]!!.visibility = if (ChannelLogic.startHidden(act, programs.isNotEmpty(), demo)) View.INVISIBLE else View.VISIBLE
         btnStop[k]!!.alpha = if (ChannelLogic.stopDimmed(c, prevTs[k])) 0.35f else 1f

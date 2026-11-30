@@ -23,6 +23,8 @@ class ChannelLogicTest {
         assertFalse(ChannelLogic.mainDimmed(ch(0)))
         assertTrue(ChannelLogic.mainDimmed(Samples.noBattery()))              // Start ohne Akku
         assertTrue(ChannelLogic.mainDimmed(Samples.channel(uoutMv = 40000)))  // Start bei > 36 V
+        // Power (Netzteil) braucht keinen Akku: Start frei, wenn ein Power-Programm vorhanden ist
+        assertFalse(ChannelLogic.mainDimmed(Samples.noBattery(), powerAvailable = true))
         assertTrue(ChannelLogic.mainDimmed(ch(12)))                          // Halten bei Rueckfrage
         assertFalse(ChannelLogic.mainDimmed(ch(7)))
         assertFalse(ChannelLogic.mainDimmed(ch(1)))                          // Weiter
@@ -228,5 +230,14 @@ class ChannelLogicTest {
         assertTrue(ChannelLogic.lockReason(listOf(ch(1), ch(0)))!!.startsWith("Kanal 1: Halten"))   // angehalten zaehlt
         assertTrue(ChannelLogic.lockReason(listOf(ch(12), ch(0)))!!.startsWith("Kanal 1"))         // Rueckfrage
         assertTrue(ChannelLogic.lockReason(listOf(ch(0, currentCa = 5), ch(0)))!!.startsWith("Kanal 1"))  // Strom fliesst
+    }
+
+    @Test fun withoutBatteryOnlyPowerCanStart() {
+        fun prog(type: Int) = Program(pos = 0, slot = 0, name = "x", type = type, liCells = 0, chargeA = 1.0, dischargeA = 1.0,
+            chargeV = null, storageV = null, dischargeV = null, regen = 0)
+        val open = Samples.noBattery()
+        assertTrue(ChannelLogic.canStartProgram(open, prog(ChannelLogic.TYPE_POWER)))
+        assertFalse(ChannelLogic.canStartProgram(open, prog(0)))
+        assertTrue(ChannelLogic.canStartProgram(ch(0), prog(0)))
     }
 }

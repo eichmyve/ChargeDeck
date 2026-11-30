@@ -209,11 +209,23 @@ object ChannelLogic {
         else -> MainAct.START
     }
 
-    /** Hauptknopf gedimmt: Start ohne Akku bzw. Halten bei offener Rueckfrage. */
-    fun mainDimmed(c: ChannelData?): Boolean {
+    /** Offener Ausgang: kein Akku (Leerlauf > 36 V ohne Zellen bzw. ueber 36 V). */
+    fun noBatteryAtOutput(c: ChannelData) = c.noBattery || c.uoutV > 36.0
+
+    /** Programmtyp Power (Netzteil): braucht keinen Akku am Ausgang. */
+    const val TYPE_POWER = 9
+
+    /** Darf [p] auf diesem Kanal starten? Ohne Akku nur ein Netzteil-Programm (Power). */
+    fun canStartProgram(c: ChannelData?, p: Program) = c == null || !noBatteryAtOutput(c) || p.type == TYPE_POWER
+
+    /**
+     * Hauptknopf gedimmt: Start ohne Akku (ausser es gibt ein Power-Programm, [powerAvailable])
+     * bzw. Halten bei offener Rueckfrage.
+     */
+    fun mainDimmed(c: ChannelData?, powerAvailable: Boolean = false): Boolean {
         c ?: return false
         return when (mainAct(c)) {
-            MainAct.START -> c.noBattery || c.uoutV > 36.0
+            MainAct.START -> noBatteryAtOutput(c) && !powerAvailable
             MainAct.HOLD -> hasQuestion(c)
             MainAct.CONTINUE -> false
         }

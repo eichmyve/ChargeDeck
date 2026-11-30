@@ -241,7 +241,7 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
         val act = ChannelLogic.mainAct(ch)
         val partnerBlock = act == MainAct.START && m.partnerCheck(k) == ChannelLogic.PartnerCheck.BLOCK
         val hidden = ChannelLogic.startHidden(act, m.programs.isNotEmpty(), m.demo)
-        val dimMain = ChannelLogic.mainDimmed(ch) || partnerBlock || m.busy
+        val dimMain = ChannelLogic.mainDimmed(ch, m.programs.any { it.type == ChannelLogic.TYPE_POWER }) || partnerBlock || m.busy
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val (label, fill) = when (act) {
                 MainAct.START -> "▶  Start" to t.startFill
@@ -417,15 +417,19 @@ private fun Dialogs(m: AppModel, t: AppTheme) {
 private fun StartDialog(m: AppModel, t: AppTheme, k: Int, forced: Boolean, onClose: () -> Unit) {
     val PL = de.dx8.monitor.ProgramList
     val all = m.programs
-    // zuletzt gestartetes Programm und Betriebsart vorauswaehlen
-    var sel by remember { mutableStateOf(all.firstOrNull { it.slot == m.lastSlot[k] }) }
+    val ch = m.channels.getOrNull(k)
+    // ohne Akku: nur Netzteil-Programme (Power) startbar
+    val noAkku = ch != null && ChannelLogic.noBatteryAtOutput(ch)
+    // zuletzt gestartetes Programm und Betriebsart vorauswaehlen (ohne Akku: ein Power-Programm)
+    var sel by remember { mutableStateOf(
+        if (!noAkku) all.firstOrNull { it.slot == m.lastSlot[k] }
+        else all.filter { it.type == ChannelLogic.TYPE_POWER }.let { pw -> pw.firstOrNull { it.slot == m.lastSlot[k] } ?: pw.firstOrNull { !it.isBuiltIn } ?: pw.firstOrNull() }) }
     var op by remember { mutableStateOf(m.lastOp[k]) }
     fun pick(p: Program) { sel = p; if (!p.opEnabled(op)) op = OPERATIONS.firstOrNull { p.opEnabled(it.second) }?.second ?: 0 }
     LaunchedEffect(Unit) { sel?.let { pick(it) } }
-    var filter by remember { mutableStateOf<Int?>(null) }
+    var filter by remember { mutableStateOf<Int?>(if (noAkku) ChannelLogic.TYPE_POWER else null) }
     var showStd by remember { mutableStateOf(sel?.isBuiltIn == true) }
-    val ch = m.channels.getOrNull(k)
-    val akku = when { ch == null -> ""; ch.cells.isEmpty() -> "  ·  Akku %.2f V (ohne Balancer)".format(ch.uoutV)
+    val akku = when { ch == null -> ""; noAkku -> "  ·  kein Akku (Ausgang offen)"; ch.cells.isEmpty() -> "  ·  Akku %.2f V (ohne Balancer)".format(ch.uoutV)
         else -> "  ·  Akku ${ch.cells.size}S, %.2f V".format(ch.uoutV) }
     Panel(t, "Kanal ${k + 1} starten$akku", 1100.dp,
         header = {
@@ -449,6 +453,8 @@ private fun StartDialog(m: AppModel, t: AppTheme, k: Int, forced: Boolean, onClo
                     }
                 }
             }
+            if (noAkku) Text("Kein Akku angeschlossen – nur Netzteil-Programme (Power) können starten.", color = c(t.warn), fontSize = 14.sp,
+                modifier = Modifier.padding(top = 6.dp))
             sel?.let { p ->
                 if (ChannelLogic.isAkkuZuAkku(op, p.raw))
                     Text("Akku zu Akku: Partner danach am Ladegerät mit „Laden“ starten.", color = c(t.warn), fontSize = 14.sp,
@@ -462,7 +468,7 @@ private fun StartDialog(m: AppModel, t: AppTheme, k: Int, forced: Boolean, onClo
         },
         buttons = {
             TextButton(onClick = onClose) { Text("Abbrechen", fontSize = 15.sp) }
-            Button(onClick = { sel?.let { m.start(it, op, k, forced) }; onClose() }, enabled = sel?.opEnabled(op) == true,
+            Button(onClick = { sel?.let { m.start(it, op, k, forced) }; onClose() }, enabled = sel?.let { it.opEnabled(op) && ChannelLogic.canStartProgram(ch, it) } == true,
                 colors = ButtonDefaults.buttonColors(containerColor = c(t.startFill), contentColor = c(t.onFill)),
                 modifier = Modifier.height(44.dp)) { Text("▶  Starten", fontSize = 16.sp) }
         }) {
