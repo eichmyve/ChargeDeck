@@ -290,4 +290,14 @@ class ChannelLogicTest {
         assertEquals(null, ChannelLogic.pauseLine(ch(13, 990_000), mark))
         assertEquals(5_000L, ChannelLogic.pauseMark(800_000, ch(36, 5_000)))               // neuer Lauf: neu beginnen
     }
+
+    @Test fun batteryFill() {
+        fun lipo() = Program(pos = 0, slot = 0, name = "LiPo", type = 0, liCells = 3, chargeA = 2.0, dischargeA = 2.0,
+            chargeV = 4.2, storageV = 3.85, dischargeV = 3.5, regen = 0)
+        val c = Samples.channel(run = 7, uoutMv = 11550, cells = listOf(3850, 3850, 3850))   // 3,85 V je Zelle
+        assertEquals(0.5f, ChannelLogic.voltFill(c, 0, lipo())!!, 0.001f)                 // Laden: Mitte 3,5..4,2
+        assertEquals(1.0f, ChannelLogic.voltFill(c, 1, lipo())!!, 0.001f)                 // Storage erreicht
+        assertEquals(null, ChannelLogic.voltFill(c, 0, null))                             // Programm unbekannt
+        assertEquals(null, ChannelLogic.voltFill(Samples.channel(run = 0), 0, lipo()))    // Bereit
+    }
 }

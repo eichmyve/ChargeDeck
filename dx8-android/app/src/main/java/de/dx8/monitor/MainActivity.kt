@@ -129,6 +129,8 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show()
     }
     private val tvValues = arrayOfNulls<TextView>(2)
+    /** Spannung im Batteriesymbol (nur sichtbar, wenn die Zielspannung bekannt ist). */
+    private val battery = arrayOfNulls<BatteryView>(2)
     private val tvCells = arrayOfNulls<TextView>(2)
     private val cellBox = arrayOfNulls<LinearLayout>(2)
     private val tvErr = arrayOfNulls<TextView>(2)
@@ -541,8 +543,12 @@ class MainActivity : Activity() {
                 startTarget = startTarget.copyOf().also { it[k] = null }
             prevSample[k] = c
             updateControls(k, c)
-            tvValues[k]!!.text = "%.3f V\n%+.2f A   %+.1f W\n%d mAh   %.1f °C".format(
-                c.uoutV, c.currentA, c.powerW, c.capMah, c.tInt)
+            // Spannung im Batteriesymbol, wenn die Zielspannung bekannt ist (Start aus der App), sonst als Text
+            val fill = startTarget[k]?.let { (op, slot) -> ChannelLogic.voltFill(c, op, programs.firstOrNull { it.slot == slot }) }
+            battery[k]!!.visibility = if (fill != null) View.VISIBLE else View.GONE
+            if (fill != null) { battery[k]!!.fill = fill; battery[k]!!.text = "%.3f V".format(c.uoutV) }
+            tvValues[k]!!.text = (if (fill != null) "%d %%\n".format(Math.round(fill * 100)) else "%.3f V\n".format(c.uoutV)) +
+                    "%+.2f A   %+.1f W\n%d mAh   %.1f °C".format(c.currentA, c.powerW, c.capMah, c.tInt)
             tvCells[k]!!.text = colorTarget(ChannelLogic.cellsHeader(c, cellTargetFor(k, c)))
             renderCellRows(k, c)
 
@@ -2887,6 +2893,11 @@ class MainActivity : Activity() {
             }
             content.addView(head); content.addView(sep)
             content.addView(tvErr[k]); content.addView(tvClock[k])
+            battery[k] = BatteryView(this).apply {
+                visibility = View.GONE
+                layoutParams = LinearLayout.LayoutParams(dp(200), dp(40)).apply { setMargins(0, dp(4), 0, dp(4)) }
+            }
+            content.addView(battery[k])
             content.addView(tvValues[k]); content.addView(tvCells[k]); content.addView(cellBox[k])
             cc.addView(content)
             val buttons = LinearLayout(this).apply {

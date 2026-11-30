@@ -198,7 +198,7 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
 
         // Hauptwerte
         Row(Modifier.fillMaxWidth()) {
-            BigValue(t, "Spannung", "%.3f V".format(ch.uoutV), Modifier.weight(1f))
+            BatteryValue(t, "Spannung", "%.3f V".format(ch.uoutV), m.voltFill(k, ch), Modifier.weight(1f))
             BigValue(t, "Strom", "%+.2f A".format(ch.currentA), Modifier.weight(1f))
             BigValue(t, "Kapazität", "${ch.capMah} mAh", Modifier.weight(1f))
         }
@@ -287,6 +287,29 @@ private fun stateCol(t: AppTheme, s: ChannelLogic.LineState) = when (s) {
 private fun BigValue(t: AppTheme, label: String, value: String, modifier: Modifier) = Column(modifier) {
     Text(label, color = c(t.textDim), fontSize = 12.sp)
     Text(value, color = c(t.text), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+}
+
+/**
+ * Spannung im Batteriesymbol: Rahmen mit Pol, Fuellbalken im Verhaeltnis zur Zielspannung, Wert in der Mitte.
+ * Ohne bekannten Fuellgrad ([fill] null) wie ein normaler Wert.
+ */
+@Composable
+private fun BatteryValue(t: AppTheme, label: String, value: String, fill: Float?, modifier: Modifier) {
+    if (fill == null) { BigValue(t, label, value, modifier); return }
+    Column(modifier) {
+        Text(label + "  ·  %d %%".format(Math.round(fill * 100)), color = c(t.textDim), fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(190.dp).height(40.dp).clip(RoundedCornerShape(7.dp))
+                .border(2.dp, c(t.text).copy(alpha = 0.6f), RoundedCornerShape(7.dp)).padding(3.dp)) {
+                Box(Modifier.fillMaxWidth(fill.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp))
+                    .background(c(if (fill < 0.15f) t.warn else t.ok).copy(alpha = 0.45f)))
+                Text(value, color = c(t.text), fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.align(Alignment.Center))
+            }
+            // Pol
+            Box(Modifier.width(5.dp).height(16.dp).clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)).background(c(t.text).copy(alpha = 0.6f)))
+        }
+    }
 }
 
 @Composable

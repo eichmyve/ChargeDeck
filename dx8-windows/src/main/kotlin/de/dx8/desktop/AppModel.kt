@@ -230,6 +230,12 @@ class AppModel {
     /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
     fun cycleTotal(k: Int): Int? = cycleFromStart(k)
 
+    /** Fuellgrad des Batteriesymbols (0..1) zur Zielspannung des aus der App gestarteten Programms, sonst null. */
+    fun voltFill(k: Int, ch: ChannelData?): Float? {
+        val (op, slot) = startTarget[k] ?: return null
+        return ChannelLogic.voltFill(ch, op, programs.firstOrNull { it.slot == slot })
+    }
+
     /** Beginn der laufenden Zyklus-Pause je Kanal (Laufzeit des Laders in ms), selbst mitgezaehlt. */
     val pauseMark = arrayOfNulls<Long>(2)
 

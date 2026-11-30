@@ -70,6 +70,24 @@ object ChannelLogic {
         }
     }
 
+    /**
+     * Fuellgrad 0..1 fuer das Batteriesymbol: Akkuspannung zwischen Entlade-Ende (leer) und Zielspannung (voll)
+     * des laufenden Programms [p] mit Betriebsart [op] – Laden/Zyklus/Balancen bis Ladeschluss, Storage bis
+     * Storage-Spannung, Entladen auf derselben Skala wie Laden. Power: 0 V bis Ausgangsspannung.
+     * null, wenn Programm oder Zellenzahl unbekannt bzw. kein Li-Typ.
+     */
+    fun voltFill(c: ChannelData?, op: Int?, p: Program?): Float? {
+        if (c == null || p == null || op == null || !(c.isActive || c.run == 1)) return null
+        if (p.type == TYPE_POWER) {
+            val target = ProgramExtras.rawOf(ProgramExtras.Num(ProgramExtras.POWER_V), p.raw) / 1000.0
+            return if (target > 0) (c.uoutV / target).toFloat().coerceIn(0f, 1f) else null
+        }
+        val n = c.cells.size.takeIf { it > 0 } ?: p.liCells.takeIf { it > 0 } ?: return null
+        val full = (if (op == 1) p.storageV else p.chargeV)?.takeIf { it > 0 } ?: return null
+        val empty = p.dischargeV?.takeIf { it > 0 && it < full } ?: (BAR_MIN_MV / 1000.0).takeIf { it < full } ?: return null
+        return ((c.uoutV / n - empty) / (full - empty)).toFloat().coerceIn(0f, 1f)
+    }
+
     /** Kopf der Zellanzeige: "3S  Δ 4 mV  Ziel 4.200 V" (ohne Zellen: Hinweis, ggf. Zielwert). */
     fun cellsHeader(c: ChannelData, target: String?): String {
         if (c.cells.isEmpty()) return "keine Zellwerte\n(Balancer nicht verbunden)" + (target?.let { "\nZiel $it" } ?: "")
