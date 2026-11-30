@@ -106,4 +106,9 @@ class ChannelEventsTest {
         val c = ChannelData.readPlausible { n++; if (n < 2) bad else ch(0) }
         assertTrue(c.plausible); assertEquals(2, n)
     }
+
+    @Test fun powerRunCodes() {
+        assertEquals("Power startet", ch(44).runText)
+        assertEquals("Power Output", ch(46).runText)
+    }
 }

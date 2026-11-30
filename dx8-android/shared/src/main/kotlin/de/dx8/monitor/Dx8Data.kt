@@ -9,6 +9,7 @@ val RUN_TEXT = mapOf(
     0 to "Bereit", 1 to "Halten", 2 to "Start", 5 to "Startpruefung", 6 to "Vorbereitung",
     7 to "Laden", 10 to "Nachladen", 11 to "Entladen-Start", 12 to "Rueckfrage am Display",
     13 to "Entladen", 17 to "Balancieren", 39 to "Warten", 40 to "Fertig", 41 to "FEHLER", 43 to "RI-Messung",
+    44 to "Power startet",  // kurz beim Start des Netzteil-Betriebs (am DX8 gesehen, vor Code 46)
     46 to "Power Output"    // Betriebsart Power Output (Lader als Netzteil am Ausgang)
 )
 

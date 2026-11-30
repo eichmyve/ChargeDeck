@@ -51,6 +51,23 @@ fun main(args: Array<String>) {
         } finally { dev.close() }
         kotlin.system.exitProcess(0)
     }
+    // Test: Kanal stoppen (falls aktiv) und Programm auf Platz neu starten: --restart <kanal 1|2> <platz> [betriebsart]
+    args.indexOf("--restart").let { i ->
+        if (i >= 0) {
+            val k = args[i + 1].toInt() - 1; val slot = args[i + 2].toInt(); val op = args.getOrNull(i + 3)?.toIntOrNull() ?: 0
+            val dev = WinHidLink.open()
+            try {
+                val c = de.dx8.monitor.ChargerControl(dev)
+                if (c.channel(k).run != 0) { println("Stopp Kanal ${k + 1} …"); c.stop(k) }
+                val p = de.dx8.monitor.Program.readAll(dev).firstOrNull { it.slot == slot } ?: error("Platz $slot nicht gefunden")
+                println("Start %02d %s (Platz %d, %s) Betriebsart %d auf Kanal %d".format(p.pos, p.name, p.slot, p.typeName, op, k + 1))
+                c.start(p, op, k, null)
+                Thread.sleep(1500)
+                c.channel(k).let { ch -> println("Kanal ${k + 1}: ${ch.runText} (Code ${ch.run}) · %.3f V · %+.2f A".format(ch.uoutV, ch.currentA)) }
+            } catch (e: Exception) { println("FEHLER: ${e.message}") } finally { dev.close() }
+            kotlin.system.exitProcess(0)
+        }
+    }
     // Programme nur lesen und als Uebersicht ausgeben (zum Vergleich mit dem Display): --dump-programs <ordner>
     args.indexOf("--dump-programs").let { i -> if (i >= 0) { dumpPrograms(File(args[i + 1])); kotlin.system.exitProcess(0) } }
     val shot = args.indexOf("--screenshot")

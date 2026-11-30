@@ -209,7 +209,7 @@ class Guard:
 # ----------------------------------------------------------------------------- Kanalwerte
 RUN_TEXT = {0: "Bereit", 1: "Halten", 2: "Start", 5: "Startprüfung", 6: "Vorbereitung", 7: "Laden",
             10: "Nachladen", 11: "Entladen-Start", 12: "Rückfrage am Display", 13: "Entladen", 17: "Balancieren", 39: "Warten",
-            40: "Fertig", 41: "Fehler", 43: "RI-Messung", 46: "Power Output"}
+            40: "Fertig", 41: "Fehler", 43: "RI-Messung", 44: "Power startet", 46: "Power Output"}
 RUN_DIALOG = 12
 
 
