@@ -191,6 +191,7 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
             return@Column
         }
         ChannelLogic.errorLine(ch)?.let { Text(it, color = c(t.error), fontSize = 13.sp) }
+        ChannelLogic.cycleLine(ch, m.cycleTotal(k))?.let { Text(it, color = c(t.accent), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
         if (m.mismatch[k]) Text("Anzeige stimmt nicht: meldet „${ch.runText}“, liefert aber %+.2f A – am Lader prüfen".format(ch.currentA),
             color = c(t.error), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
@@ -218,7 +219,9 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
                 Text(h.total, color = c(stateCol(t, h.totalState)), fontSize = 12.sp)
             }
         }
-        for (row in ChannelLogic.cellRows(ch)) CellRow(t, row)
+        val cellRows = ChannelLogic.cellRows(ch)
+        val showCap = cellRows.any { it.cap.isNotEmpty() }
+        for (row in cellRows) CellRow(t, row, showCap)
         Spacer(Modifier.height(8.dp))
 
         // Verlauf
@@ -293,13 +296,15 @@ private fun SmallValue(t: AppTheme, label: String, value: String, modifier: Modi
 }
 
 @Composable
-private fun CellRow(t: AppTheme, r: ChannelLogic.CellRow) {
+private fun CellRow(t: AppTheme, r: ChannelLogic.CellRow, showCap: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(r.label + " V", color = c(t.text), fontSize = 13.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(96.dp))
         Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(c(t.gaugeTrack))) {
             Box(Modifier.fillMaxWidth(r.fill).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(c(t.ok)))
         }
         Text(if (r.balancing) "  ⇄" else "    ", color = c(t.warn), fontSize = 13.sp, modifier = Modifier.width(28.dp))
+        // Kapazitaet je Zelle (nur wenn der Lader Werte liefert)
+        if (showCap) Text(r.cap, color = c(t.textDim), fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(80.dp))
         Text(r.ir, color = c(stateCol(t, r.irState)), fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(90.dp))
     }
 }

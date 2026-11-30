@@ -259,7 +259,7 @@ class MainActivity : Activity() {
                 startPolling()
                 try { val ci = ChargerInfo.read(x); chargerInfo = ci; ui.post { refreshSourceLabel() } } catch (_: Exception) { }
                 // Programme sofort beim Verbinden lesen (wenn kein Kanal laeuft; sonst automatisch, sobald beide frei sind)
-                val busy = (1..2).any { ChannelData.parse(x.readMany(4, it * 0x100, 60)).let { c -> c.isActive || c.currentA != 0.0 } }
+                val busy = (1..2).any { ChannelData.parse(x.readMany(4, it * 0x100, ChannelData.REGS)).let { c -> c.isActive || c.currentA != 0.0 } }
                 if (!busy) ui.post { loadPrograms(quiet = true) }
                 else ui.post { log("Programme werden gelesen, sobald kein Kanal läuft – bis dahin ist „Start“ ausgeblendet") }
             } catch (e: Exception) {
@@ -335,7 +335,7 @@ class MainActivity : Activity() {
                 try {
                     val chs = Array(2) { k ->
                         // Platzhalterwerte (0x8000) trotz Wiederholung: letzten gueltigen Stand behalten
-                        ChannelData.readPlausible { ChannelData.parse(d.readMany(4, (k + 1) * 0x100, 60)) }.let { x -> if (x.plausible) x else last[k] ?: x }
+                        ChannelData.readPlausible { ChannelData.parse(d.readMany(4, (k + 1) * 0x100, ChannelData.REGS)) }.let { x -> if (x.plausible) x else last[k] ?: x }
                     }
                     last = arrayOf(chs[0], chs[1])
                     guard(d, chs)
@@ -402,7 +402,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun readChannel(d: Dx8Device, k: Int) = ChannelData.readPlausible { ChannelData.parse(d.readMany(4, (k + 1) * 0x100, 60)) }
+    private fun readChannel(d: Dx8Device, k: Int) = ChannelData.readPlausible { ChannelData.parse(d.readMany(4, (k + 1) * 0x100, ChannelData.REGS)) }
 
     // ================================================================== Lifecycle
 
@@ -560,11 +560,16 @@ class MainActivity : Activity() {
             if (!demo && ChannelLogic.mismatchNow(c)) { if (mismatchSince[k] == 0L) mismatchSince[k] = now } else mismatchSince[k] = 0L
             val mismatch = ChannelLogic.mismatchConfirmed(mismatchSince[k], now)
             val errLine = ChannelLogic.errorLine(c)          // nur bei unbekanntem Fehlercode
+            val cycleLine = ChannelLogic.cycleLine(c, cycleTotal(k))
+            tvErr[k]!!.setTextColor(if (errLine == null && !mismatch && cycleLine != null) Ui.t.accent else Ui.t.error)
             if (errLine != null) {
                 tvErr[k]!!.text = errLine
                 tvErr[k]!!.visibility = View.VISIBLE
             } else if (mismatch) {
                 tvErr[k]!!.text = "Achtung: Status „${c.runText}“, aber es fließen %+.2f A".format(c.currentA)
+                tvErr[k]!!.visibility = View.VISIBLE
+            } else if (cycleLine != null) {
+                tvErr[k]!!.text = cycleLine                 // Zyklus-Fortschritt, z. B. "Zyklus 2 von 3"
                 tvErr[k]!!.visibility = View.VISIBLE
             } else tvErr[k]!!.visibility = View.GONE
             if (mismatch && !mismatchWarned[k]) {
@@ -584,6 +589,14 @@ class MainActivity : Activity() {
                 chargerDialogs[k] = null
             }
         }
+    }
+
+    /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
+    private fun cycleTotal(k: Int): Int? {
+        val (op, slot) = startTarget[k] ?: return null
+        if (op != 3) return null
+        val p = programs.firstOrNull { it.slot == slot } ?: return null
+        return ProgramMemory.get(p.raw, ProgramMemory.CYCLE_COUNT.off, 2).toInt()
     }
 
     private fun stateColor(c: ChannelData) = if (ChannelLogic.cellCountQuestion(c)) Ui.t.warn else Ui.t.stateColor(c.run)
@@ -637,7 +650,8 @@ class MainActivity : Activity() {
         val head = ChannelLogic.irHead(c)
         val rows = ChannelLogic.cellRows(c, barMaxMv(k))
         val want = if (head == null) 0 else rows.size + 1
-        if (box.childCount != want) {
+        val showCap = rows.any { it.cap.isNotEmpty() }
+        if (box.childCount != want || (want > 1 && (box.getChildAt(1) as LinearLayout).getChildAt(3).visibility != (if (showCap) View.VISIBLE else View.GONE))) {
             box.removeAllViews()
             if (head != null) box.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -659,6 +673,11 @@ class MainActivity : Activity() {
                     addView(BalanceIconView(this@MainActivity).apply {
                         layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { setMargins(dp(2), 0, dp(6), 0) }
                     })
+                    // Kapazitaet je Zelle (nur wenn der Lader Werte liefert)
+                    addView(text(12f, mono = true).apply {
+                        gravity = Gravity.END; minWidth = paint.measureText("8888 mAh").toInt() + dp(8)
+                        setTextColor(Ui.t.textDim); visibility = if (showCap) View.VISIBLE else View.GONE
+                    })
                     addView(text(12f, mono = true).apply { gravity = Gravity.END; minWidth = irW })
                 })
             }
@@ -673,7 +692,8 @@ class MainActivity : Activity() {
             (row.getChildAt(0) as TextView).text = r.label
             (row.getChildAt(1) as CellBarView).fill = r.fill
             row.getChildAt(2).visibility = if (r.balancing) View.VISIBLE else View.INVISIBLE
-            styleIr(row.getChildAt(3) as TextView, r.ir, r.irState)
+            (row.getChildAt(3) as TextView).text = r.cap
+            styleIr(row.getChildAt(4) as TextView, r.ir, r.irState)
         }
     }
 

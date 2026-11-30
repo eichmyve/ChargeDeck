@@ -240,4 +240,28 @@ class ChannelLogicTest {
         assertFalse(ChannelLogic.canStartProgram(open, prog(0)))
         assertTrue(ChannelLogic.canStartProgram(ch(0), prog(0)))
     }
+
+    // Register 53 (Zyklus) und 58-73 (Kapazitaet je Zelle, 32 Bit); DX8 liefert fuer fehlende Zellen 0x8000
+    @Test fun cycleAndCellCapacity() {
+        val g = Samples.channelRegs(run = 7, cells = listOf(4100, 4110, 4120)).copyOf(ChannelData.REGS)
+        for (r in 58 until 74) g[r] = 0
+        g[53] = 2
+        g[58] = 1200; g[60] = 1180; g[62] = 70000 and 0xFFFF; g[63] = 70000 shr 16
+        for (r in 64 until 74) g[r] = 0x8000
+        val c = ChannelData.parse(g)
+        assertEquals(2, c.cycle)
+        assertEquals(listOf(1200L, 1180L, 70000L), c.cellCapMah)
+        assertEquals("1200 mAh", ChannelLogic.cellRows(c)[0].cap)
+        assertEquals("Zyklus 2 von 3", ChannelLogic.cycleLine(c, 3))
+        assertEquals("Zyklus 2", ChannelLogic.cycleLine(c))
+        // normales Laden: Register 53 = 1 (am DX8 gesehen) -> keine Zyklus-Anzeige ohne bekannten Zyklus
+        g[53] = 1
+        assertEquals(null, ChannelLogic.cycleLine(ChannelData.parse(g)))
+        assertEquals("Zyklus 1 von 3", ChannelLogic.cycleLine(ChannelData.parse(g), 3))
+        // ohne Werte (nur 60 Register oder alles 0): keine Spalte, kein Zyklus
+        val old = ChannelData.parse(Samples.channelRegs(run = 7))
+        assertTrue(old.cellCapMah.isEmpty())
+        assertEquals("", ChannelLogic.cellRows(old)[0].cap)
+        assertEquals(null, ChannelLogic.cycleLine(old))
+    }
 }

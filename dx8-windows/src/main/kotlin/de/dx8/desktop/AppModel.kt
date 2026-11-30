@@ -226,6 +226,14 @@ class AppModel {
 
     fun partnerCheck(k: Int) = ChannelLogic.partnerCheck(k, channels, akkuZuAkku(1 - k))
 
+    /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
+    fun cycleTotal(k: Int): Int? {
+        val (op, slot) = startTarget[k] ?: return null
+        if (op != 3) return null
+        val p = programs.firstOrNull { it.slot == slot } ?: return null
+        return de.dx8.monitor.ProgramMemory.get(p.raw, de.dx8.monitor.ProgramMemory.CYCLE_COUNT.off, 2).toInt()
+    }
+
     fun start(p: Program, op: Int, k: Int, forced: Boolean = false) {
         if (trialBlocked()) return
         if (savingProgram) { notice = Notice("Start", "Programm wird gerade gespeichert – bitte kurz warten."); return }

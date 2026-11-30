@@ -34,7 +34,11 @@ data class ChannelData(
     val ts: Long, val powerW: Double, val currentA: Double, val uinV: Double, val uoutV: Double,
     val capMah: Long, val tInt: Double, val tExt: Double,
     val cells: List<Int>, val balance: List<Int>, val ir: List<Int>,
-    val irTotal: Int, val irLine: Int, val ctrl: Int, val run: Int, val err: Int, val dialog: Int
+    val irTotal: Int, val irLine: Int, val ctrl: Int, val run: Int, val err: Int, val dialog: Int,
+    /** Register 53: laufender Durchgang bei Betriebsart Zyklus (0 = kein Zyklus). */
+    val cycle: Int = 0,
+    /** Register 58–73: Kapazitaet je Zelle in mAh (je 32 Bit), parallel zu [cells]; leer ohne Werte. */
+    val cellCapMah: List<Long> = emptyList()
 ) {
     /** Leerlauf > 36 V ohne Zellen und ohne Strom = kein Akku. */
     val noBattery get() = cells.isEmpty() && uoutV > 36.0 && currentA == 0.0
@@ -49,6 +53,9 @@ data class ChannelData(
     val plausible get() = run < 0x8000 && err != 0x8000 && currentA != -327.68
 
     companion object {
+        /** Anzahl Input-Register je Kanal, die gelesen werden (bis einschliesslich Zellkapazitaet Zelle 8). */
+        const val REGS = 74
+
         /** Abfrage bis zu [tries]-mal wiederholen, bis die Werte plausibel sind; sonst die letzte zurueck. */
         fun readPlausible(tries: Int = 3, read: () -> ChannelData): ChannelData {
             var c = read()
@@ -60,17 +67,23 @@ data class ChannelData(
         fun parse(g: IntArray): ChannelData {
             val balBytes = IntArray(8)
             for (k in 0 until 4) { balBytes[2 * k] = g[27 + k] shr 8; balBytes[2 * k + 1] = g[27 + k] and 0xFF }
-            val cells = ArrayList<Int>(); val bal = ArrayList<Int>(); val ir = ArrayList<Int>()
+            val cells = ArrayList<Int>(); val bal = ArrayList<Int>(); val ir = ArrayList<Int>(); val cap = ArrayList<Long>()
             for (k in 0 until 8) {
                 val v = g[11 + k]
-                if (v in 1..4999) { cells += v; bal += balBytes[k]; ir += g[35 + k] }
+                if (v in 1..4999) {
+                    cells += v; bal += balBytes[k]; ir += g[35 + k]
+                    val lo = g.getOrElse(58 + 2 * k) { 0 }; val hi = g.getOrElse(59 + 2 * k) { 0 }
+                    cap += if (lo == 0x8000 && hi == 0x8000) 0L else s32(lo, hi)
+                }
             }
             return ChannelData(
                 ts = u32(g[0], g[1]), powerW = s32(g[2], g[3]) / 100.0, currentA = s16(g[4]) / 100.0,
                 uinV = g[5] / 1000.0, uoutV = g[6] / 1000.0, capMah = s32(g[7], g[8]),
                 tInt = s16(g[9]) / 10.0, tExt = s16(g[10]) / 10.0,
                 cells = cells, balance = bal, ir = ir, irTotal = g[51], irLine = g[52],
-                ctrl = g[54], run = g[55], err = g[56], dialog = g[57]
+                ctrl = g[54], run = g[55], err = g[56], dialog = g[57],
+                cycle = g.getOrElse(53) { 0 }.let { if (it == 0x8000) 0 else it },
+                cellCapMah = if (cap.any { it != 0L }) cap else emptyList()
             )
         }
     }

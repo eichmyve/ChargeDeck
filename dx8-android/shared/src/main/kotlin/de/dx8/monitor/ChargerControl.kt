@@ -13,7 +13,7 @@ class ChargerControl(
     /** Run-Codes, an denen ein angenommener Start erkennbar ist (oder 41 = abgelehnt). */
     private val STARTED = setOf(2, 5, 6, 7, 10, 11, 12, 13, 17, ChannelLogic.RUN_WAITING, 41)
 
-    fun channel(k: Int) = ChannelData.readPlausible { ChannelData.parse(dev.readMany(4, (k + 1) * 0x100, 60)) }
+    fun channel(k: Int) = ChannelData.readPlausible { ChannelData.parse(dev.readMany(4, (k + 1) * 0x100, ChannelData.REGS)) }
 
     /** Wartet bis der Kanal einen der Run-Codes [target] meldet, hoechstens [ms] (Abfrage alle 300 ms). */
     fun waitRun(k: Int, target: Set<Int>, ms: Long): ChannelData {

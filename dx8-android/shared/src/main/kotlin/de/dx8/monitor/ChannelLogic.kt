@@ -95,7 +95,9 @@ object ChannelLogic {
     const val BAR_MAX_MV = 4200
 
     /** Eine Zellzeile: links Nummer + Spannung, Balken (Fuellgrad 0..1), Balancer-Symbol, rechts IR (bewertet). */
-    data class CellRow(val label: String, val fill: Float, val balancing: Boolean, val ir: String, val irState: LineState)
+    data class CellRow(val label: String, val fill: Float, val balancing: Boolean, val ir: String, val irState: LineState,
+                       /** Kapazitaet dieser Zelle, z. B. "1234 mAh"; leer, wenn der Lader keine liefert. */
+                       val cap: String = "")
 
     fun cellRows(c: ChannelData, maxMv: Int = BAR_MAX_MV): List<CellRow> = c.cells.mapIndexed { i, v ->
         val top = maxOf(maxMv, BAR_MIN_MV + 100)
@@ -106,8 +108,19 @@ object ChannelLogic {
             fill = ((v - BAR_MIN_MV).toFloat() / (top - BAR_MIN_MV)).coerceIn(0f, 1f),
             balancing = c.balance.getOrElse(i) { 0 } != 0,
             ir = if (irRaw > 0) "%.1f mΩ%s".format(irRaw / 10.0, stateTag(st)) else "",
-            irState = st
+            irState = st,
+            cap = c.cellCapMah.getOrNull(i)?.let { "$it mAh" } ?: ""
         )
+    }
+
+    /**
+     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3"; [total] = Zykluszahl des Programms, falls bekannt (Start aus der App).
+     * Register 53 steht auch bei normalem Laden auf 1 (am DX8 gesehen) – ohne bekannten Zyklus erst ab Durchgang 2 zeigen.
+     */
+    fun cycleLine(c: ChannelData?, total: Int? = null): String? {
+        if (c == null || c.cycle <= 0 || !c.isActive) return null
+        if ((total == null || total <= 0) && c.cycle < 2) return null
+        return "Zyklus ${c.cycle}" + (total?.takeIf { it > 0 }?.let { " von $it" } ?: "")
     }
 
     /** z. B. "7.5 / 7.9 / 7.9 mΩ, gesamt 23.3 mΩ, Leitung 37.0 mΩ" */

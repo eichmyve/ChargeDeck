@@ -51,6 +51,23 @@ fun main(args: Array<String>) {
         } finally { dev.close() }
         kotlin.system.exitProcess(0)
     }
+    // Alle Register roh lesen (nur lesen): --regs [wiederholungen]
+    if ("--regs" in args) {
+        val dev = WinHidLink.open()
+        try {
+            val n = args.getOrNull(args.indexOf("--regs") + 1)?.toIntOrNull() ?: 1
+            fun dump(name: String, a: IntArray) = println("$name: " + a.withIndex().joinToString(" ") { (i, v) -> "$i=$v" })
+            for (r in 1..n) {
+                if (r > 1) Thread.sleep(1000)
+                println("--- Lesung $r")
+                dump("INFO 0x0000", dev.read(4, 0, 12))
+                for (k in 1..2) dump("KANAL$k 0x%04X".format(k * 0x100), dev.readMany(4, k * 0x100, 88))
+                dump("STEUER 0x8000", dev.read(3, 0x8000, 7))
+                if (r == 1) dump("SYSTEM 0x8400", dev.readMany(3, 0x8400, 90))
+            }
+        } finally { dev.close() }
+        kotlin.system.exitProcess(0)
+    }
     // Test: Kanal stoppen (falls aktiv) und Programm auf Platz neu starten: --restart <kanal 1|2> <platz> [betriebsart]
     args.indexOf("--restart").let { i ->
         if (i >= 0) {
