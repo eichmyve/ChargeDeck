@@ -90,7 +90,10 @@ data class Program(
 ) {
     val typeName get() = BATTERY_TYPES.getOrElse(type) { "Typ $type" }
     val isBuiltIn get() = useFlag == 0
-    fun opEnabled(op: Int) = (opMask shr op) and 1 == 1
+    /** Betriebsart startbar? Power (Netzteil) kennt am DX8 nur "Laden" (Ausgang ein), egal was im Speicher steht. */
+    fun opEnabled(op: Int) = opBit(op) && (type != 9 || op == 0)
+    /** Bit der Betriebsart so, wie es im Programmspeicher steht (fuer den Editor: unveraendert zurueckschreiben). */
+    fun opBit(op: Int) = (opMask shr op) and 1 == 1
     override fun toString(): String {
         val cells = if (type <= 4) (if (liCells == 0) " Auto" else " ${liCells}S") else ""
         val r = if (regen != 0) " REGEN" else ""

@@ -77,7 +77,7 @@ class ProgramDraft(val p: Program, val isNew: Boolean, private val existingNames
     val cycleVals = mutableStateListOf(*PM.CYCLE_FIELDS.map { it.raw(p.raw) }.toTypedArray())
 
     // Betriebsarten ("am Lader anzeigen")
-    val ops = mutableStateListOf(*OPERATIONS.map { p.opEnabled(it.second) }.toTypedArray())
+    val ops = mutableStateListOf(*OPERATIONS.map { p.opBit(it.second) }.toTypedArray())
 
     // Entlade-Modus und "Zu Ausgang"
     val regenOld = PM.get(p.raw, PM.OFF_REGEN, 2).toInt()

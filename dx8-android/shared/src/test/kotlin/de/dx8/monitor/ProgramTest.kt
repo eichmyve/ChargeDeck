@@ -51,6 +51,14 @@ class ProgramTest {
         assertEquals(listOf(false, false, true, false, false), all.map { ent.opEnabled(it) })
     }
 
+    @Test fun powerOffersOnlyCharge() {
+        // Power (Netzteil): am DX8 nur "Laden" – Editor behaelt die gespeicherten Bits unveraendert
+        val all = OPERATIONS.map { it.second }
+        val pw = progs.first { it.type == 9 }
+        assertEquals(listOf(true, false, false, false, false), all.map { pw.opEnabled(it) })
+        assertEquals(pw.opMask and 0x1F, all.filter { pw.opBit(it) }.fold(0) { m, op -> m or (1 shl op) })
+    }
+
     @Test fun valuesOfLiPo12A() {
         val p = byName("LiPo_12A")
         assertEquals(0, p.type); assertEquals("LiPo", p.typeName)

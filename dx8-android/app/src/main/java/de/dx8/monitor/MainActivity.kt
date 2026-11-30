@@ -1620,7 +1620,7 @@ class MainActivity : Activity() {
         // Betriebsarten aktiv ("Zeigen" am Lader): jeweils oben im passenden Schritt
         val opPage = mapOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 4 to 1)      // Laden, Storage, Entladen, Zyklus, Nur Balancen
         val cbOps = OPERATIONS.map { (n, op) ->
-            CheckBox(this).apply { text = "$n am Lader anzeigen (aktiv)"; isChecked = p.opEnabled(op); isEnabled = !readOnly }
+            CheckBox(this).apply { text = "$n am Lader anzeigen (aktiv)"; isChecked = p.opBit(op); isEnabled = !readOnly }
         }
         // in umgekehrter Reihenfolge oben einfuegen, damit "Laden" vor "Nur Balancen" steht
         for (i in OPERATIONS.indices.reversed()) pages[opPage[OPERATIONS[i].second] ?: 0].addView(cbOps[i], 0)
