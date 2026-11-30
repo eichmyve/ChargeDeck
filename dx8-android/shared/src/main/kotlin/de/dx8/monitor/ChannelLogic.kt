@@ -115,9 +115,13 @@ object ChannelLogic {
         c.ir.joinToString(" / ") { "%.1f".format(java.util.Locale.US, it / 10.0) } +
                 " mΩ, gesamt %.1f mΩ, Leitung %.1f mΩ".format(java.util.Locale.US, c.irTotal / 10.0, c.irLine / 10.0)
 
+    /** Titel, wenn der Lader einen Start ueber USB ablehnt, z. B. "Kanal 2: Verbindungsfehler (Fehler 1305)". */
+    fun startRejectedTitle(k: Int, code: Int) = "Kanal ${k + 1}: ${ERR_TEXT[code] ?: "Start abgelehnt"} (Fehler $code)"
+
     /** Erklaerung, wenn der Lader einen Start ueber USB sofort mit Fehler ablehnt. */
     fun startRejectedHint(code: Int): String = when (code) {
-        1305 -> "Der Lader nimmt einen Start über USB nur an, wenn sein Display die Hauptanzeige zeigt.\n\n" +
+        1305 -> "Der Lader hat den Start mit „Verbindungsfehler“ abgelehnt.\n\n" +
+                "Der Lader nimmt einen Start über USB nur an, wenn sein Display die Hauptanzeige zeigt.\n\n" +
                 "Bitte am Ladegerät mit Zurück/Exit zur Hauptanzeige wechseln – z. B. nach einer Rückfrage, " +
                 "dem „Fertig“-Bildschirm oder aus einem Menü – und dann erneut starten.\n\n" +
                 "Prüfen Sie auch, ob der Akku richtig angesteckt ist."
@@ -210,7 +214,7 @@ object ChannelLogic {
         c ?: return false
         return when (mainAct(c)) {
             MainAct.START -> c.noBattery || c.uoutV > 36.0
-            MainAct.HOLD -> c.run == 12
+            MainAct.HOLD -> hasQuestion(c)
             MainAct.CONTINUE -> false
         }
     }
@@ -219,13 +223,44 @@ object ChannelLogic {
     fun startHidden(act: MainAct, programsLoaded: Boolean, demo: Boolean) =
         act == MainAct.START && !programsLoaded && !demo
 
+    /** Fehlercode, mit dem der Lader die Rueckfrage "Zellenzahl pruefen" (nach einiger Zeit) meldet. */
+    const val ERR_CELL_COUNT = 2800
+    /** Dialog-ID "Zellenzahl pruefen" im unteren Byte des Dialog-Registers (oberes Byte = vorige Rueckfrage). */
+    const val DIALOG_CELL_COUNT = 0x35
+
+    /**
+     * Rueckfrage "Zellenzahl pruefen" am Display (Eingestellt/Erkannt – "Einstellung uebernehmen?" Ja/Nein).
+     * Der Lader meldet sie nicht als Run 12, sondern als Startpruefung (5) mit Dialog-ID 0x35 im unteren Byte;
+     * spaeter kommt Fehler 2800 dazu, teils mit Run 41 (am DX8 gesehen: 0x0035 ohne Fehler, dann 0x7035 mit 2800).
+     */
+    fun cellCountQuestion(c: ChannelData?) =
+        c != null && (c.run == 5 || c.run == 41) &&
+                ((c.dialog and 0xFF) == DIALOG_CELL_COUNT || (c.err != 0 && errCode(c.err) == ERR_CELL_COUNT))
+
+    /** Offene Rueckfrage am Lader, die mit Ja/Nein beantwortet werden kann. */
+    fun hasQuestion(c: ChannelData?) = c != null && (c.run == 12 || cellCountQuestion(c))
+
+    /** Kurztext der offenen Rueckfrage fuer die Kanalkarte. */
+    fun questionText(c: ChannelData): String =
+        if (cellCountQuestion(c)) "Zellenzahl prüfen – Einstellung übernehmen?"
+        else "Rückfrage am Lader (z. B. „Regeneratives Entladen?“)"
+
+    /** Erklaerung fuer das Popup bei "Zellenzahl pruefen". */
+    fun cellCountText(c: ChannelData): String =
+        "Der Lader hat beim Start eine andere Zellenzahl erkannt, als im Programm eingestellt ist " +
+                "(Ausgang %.3f V). Die Werte (Eingestellt/Erkannt) stehen am Display.\n\n".format(java.util.Locale.US, c.uoutV) +
+                "Einstellung übernehmen?\n\nJa: mit der eingestellten Zellenzahl weiterladen.\nNein: Start abbrechen."
+
     /** Status-Feld der Kachel: bei bekanntem Fehler direkt dessen Text (z. B. "Balancer notwendig"), sonst Status. */
-    fun badgeText(c: ChannelData): String =
-        if (c.run == 41 && c.err != 0) ERR_TEXT[errCode(c.err)] ?: c.runText else c.runText
+    fun badgeText(c: ChannelData): String = when {
+        cellCountQuestion(c) -> "Zellenzahl prüfen"
+        c.run == 41 && c.err != 0 -> ERR_TEXT[errCode(c.err)] ?: c.runText
+        else -> c.runText
+    }
 
     /** Zusatzzeile nur bei unbekanntem Fehlercode ("Fehler 1234 – unbekannt"); bekannte stehen im Status-Feld. */
     fun errorLine(c: ChannelData): String? {
-        if (c.run != 41 || c.err == 0) return null
+        if (c.run != 41 || c.err == 0 || cellCountQuestion(c)) return null
         val code = errCode(c.err)
         return if (ERR_TEXT[code] != null) null else "Fehler $code – unbekannt"
     }
@@ -240,7 +275,7 @@ object ChannelLogic {
 
     /** Stopp gedimmt: Kanal wirklich bereit (auch kein Strom), keine Daten oder Rueckfrage offen. */
     fun stopDimmed(c: ChannelData?, prevTs: Long? = null) =
-        c == null || c.run == 12 || (c.run == 0 && !isRunning(c, prevTs))
+        c == null || hasQuestion(c) || (c.run == 0 && !isRunning(c, prevTs))
 
     /**
      * Systemwerte/Eingangsquelle/Programme duerfen nur geaendert werden, wenn auf keinem Kanal ein

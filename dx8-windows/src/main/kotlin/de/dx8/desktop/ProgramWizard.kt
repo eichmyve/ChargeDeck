@@ -284,6 +284,7 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
     val p = d.p
     val steps = ProgramDraft.STEPS
     val last = d.step == steps.size - 1
+    val pos = d.stepIdx.indexOf(d.step).coerceAtLeast(0)
     var sub by remember { mutableStateOf<String?>(null) }          // offenes Untermenue
     var confirm by remember { mutableStateOf<ProgramDraft.Result.Ok?>(null) }
     var a2aHint by remember { mutableStateOf(false) }
@@ -293,7 +294,7 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
         header = {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
-                for (i in steps.indices) Column(Modifier.weight(1f).padding(horizontal = 2.dp).clickable { d.step = i },
+                for (i in d.stepIdx) Column(Modifier.weight(1f).padding(horizontal = 2.dp).clickable { d.step = i },
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(c(if (i <= d.step) t.accent else t.divider)))
                     Text(steps[i], color = c(if (i == d.step) t.accent else t.textDim), fontSize = 12.sp,
@@ -302,16 +303,16 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text("Schritt ${d.step + 1} von ${steps.size} · ${steps[d.step]}", color = c(t.text), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Label(t, ProgramDraft.HINTS[d.step])
+            Text("Schritt ${pos + 1} von ${d.stepIdx.size} · ${steps[d.step]}", color = c(t.text), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Label(t, if (d.isPower && d.step == 0) "Name, Spannung und Strombegrenzung" else ProgramDraft.HINTS[d.step])
         },
         buttons = {
             TextButton(onClick = { m.wizard = null }) { Text(if (ro) "Schließen" else "Abbrechen") }
             Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = { d.step-- }, enabled = d.step > 0) { Text("Zurück") }
+            OutlinedButton(onClick = { d.step = d.stepIdx[pos - 1] }, enabled = pos > 0) { Text("Zurück") }
             Button(onClick = {
                 when {
-                    !last -> d.step++
+                    !last -> d.step = d.stepIdx[pos + 1]
                     d.trialOver -> m.wizard = null
                     ro -> { m.wizard = null; m.editProgram(p, true) }
                     else -> when (val r = d.collect()) {
@@ -323,7 +324,7 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                 }
             }, colors = ButtonDefaults.buttonColors(containerColor = c(t.accent), contentColor = c(t.onFill))) {
                 Text(when {
-                    !last -> "Weiter: ${steps[d.step + 1]}"
+                    !last -> "Weiter: ${steps[d.stepIdx[pos + 1]]}"
                     d.trialOver -> "Schließen"
                     ro -> "Als Kopie anlegen"
                     d.isNew -> "Anlegen …"
@@ -388,8 +389,7 @@ fun ProgramWizard(m: AppModel, t: AppTheme, d: ProgramDraft) {
                 }
                 field(0x28)
                 extras(0)
-                if (d.isPower) Label(t, "Netzteil-Betrieb: Der Ausgang liefert diese Spannung mit der Strombegrenzung. " +
-                        "Laden, Storage, Entladen und Zyklus gelten für dieses Programm nicht.")
+                if (d.isPower) Label(t, "Netzteil-Betrieb: Der Ausgang liefert diese Spannung mit der Strombegrenzung.")
             }
             1 -> {   // Laden
                 opBox(0); opBox(4)

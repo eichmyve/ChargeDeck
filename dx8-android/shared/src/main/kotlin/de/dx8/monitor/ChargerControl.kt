@@ -13,7 +13,7 @@ class ChargerControl(
     /** Run-Codes, an denen ein angenommener Start erkennbar ist (oder 41 = abgelehnt). */
     private val STARTED = setOf(2, 5, 6, 7, 10, 11, 12, 13, 17, ChannelLogic.RUN_WAITING, 41)
 
-    fun channel(k: Int) = ChannelData.parse(dev.readMany(4, (k + 1) * 0x100, 60))
+    fun channel(k: Int) = ChannelData.readPlausible { ChannelData.parse(dev.readMany(4, (k + 1) * 0x100, 60)) }
 
     /** Wartet bis der Kanal einen der Run-Codes [target] meldet, hoechstens [ms] (Abfrage alle 300 ms). */
     fun waitRun(k: Int, target: Set<Int>, ms: Long): ChannelData {
@@ -58,7 +58,7 @@ class ChargerControl(
         val r = waitRun(k, STARTED, 3000)
         if (r.run == 41) {
             val code = errCode(r.err)
-            throw Dx8Refusal("Kanal ${k + 1}: Start abgelehnt (Fehler $code)", ChannelLogic.startRejectedHint(code))
+            throw Dx8Refusal(ChannelLogic.startRejectedTitle(k, code), ChannelLogic.startRejectedHint(code))
         }
         return ChannelLogic.isAkkuZuAkku(op, p.raw)
     }
@@ -72,7 +72,7 @@ class ChargerControl(
     /** Halten: ein STOP -> Kanal haelt (Run 1). */
     fun hold(k: Int) {
         val c = channel(k)
-        if (c.run == 12) throw Dx8Refusal("Rückfrage offen", "Rückfrage offen – bitte mit Ja/Nein beantworten")
+        if (ChannelLogic.hasQuestion(c)) throw Dx8Refusal("Rückfrage offen", "Rückfrage offen – bitte mit Ja/Nein beantworten")
         if (!c.isActive) throw Dx8Refusal("Kanal ${k + 1}", "Kanal ${k + 1} läuft nicht")
         dev.stop(k)
     }
@@ -97,7 +97,7 @@ class ChargerControl(
     /** Stopp bis "Bereit" (laufend -> Halten -> Bereit), danach Kontrolle, dass kein Strom mehr fliesst. */
     fun stop(k: Int, prevTs: Long? = null) {
         val c = channel(k)
-        if (c.run == 12) throw Dx8Refusal("Rückfrage offen", "Rückfrage offen – bitte mit Ja/Nein beantworten")
+        if (ChannelLogic.hasQuestion(c)) throw Dx8Refusal("Rückfrage offen", "Rückfrage offen – bitte mit Ja/Nein beantworten")
         if (c.run == 0 && !ChannelLogic.isRunning(c, prevTs)) throw Dx8Refusal("Kanal ${k + 1}", "Kanal ${k + 1} ist bereits bereit")
         // nicht nur dem Statusregister trauen: auch Strom zaehlt als "laeuft"
         if (ChannelLogic.isRunning(c)) {
@@ -119,7 +119,8 @@ class ChargerControl(
 
     /** Rueckfrage am Lader beantworten (nur wenn wirklich eine offen ist). */
     fun answer(k: Int, yes: Boolean) {
-        if (channel(k).run != 12) throw Dx8Refusal("Keine Rückfrage", "Kanal ${k + 1} hat keine offene Rückfrage")
+        val c = channel(k)
+        if (!ChannelLogic.hasQuestion(c)) throw Dx8Refusal("Keine Rückfrage", "Kanal ${k + 1} hat keine offene Rückfrage")
         dev.answerDialog(k, yes)
     }
 }

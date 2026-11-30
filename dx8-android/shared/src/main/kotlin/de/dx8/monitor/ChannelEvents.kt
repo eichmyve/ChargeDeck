@@ -15,24 +15,27 @@ object ChannelEvents {
 
     fun detect(k: Int, prev: ChannelData?, cur: ChannelData, nowMs: Long, userActionMs: Long = 0L): List<ChannelEvent> {
         prev ?: return emptyList()
+        if (!prev.plausible || !cur.plausible) return emptyList()   // Platzhalterwerte 0x8000: keine Meldung
         val out = ArrayList<ChannelEvent>()
         val name = "Kanal ${k + 1}"
         val byUser = userActionMs != 0L && nowMs - userActionMs < USER_QUIET_MS
         // Fehler neu aufgetreten
-        if (cur.run == 41 && prev.run != 41) {
+        if (cur.run == 41 && prev.run != 41 && !ChannelLogic.cellCountQuestion(cur)) {
             val code = errCode(cur.err)
             out += ChannelEvent(k, ChannelEvent.Kind.ERROR, "$name: Fehler $code",
                 ERR_TEXT[code] ?: "Bitte am Ladegerät prüfen")
         }
         // Lauf beendet: aktiv (ausser Warten/Rueckfrage/RI) -> Fertig (40) oder Bereit, ohne Bedienung in der App
-        val wasRunning = prev.isActive && prev.run != ChannelLogic.RUN_WAITING && prev.run != 12 && prev.run != ChannelLogic.RUN_IR
+        val wasRunning = prev.isActive && prev.run != ChannelLogic.RUN_WAITING && prev.run != 12 && prev.run != ChannelLogic.RUN_IR &&
+            !ChannelLogic.cellCountQuestion(prev)
         if (wasRunning && (cur.run == 40 || (cur.run == 0 && !byUser))) {
             out += ChannelEvent(k, ChannelEvent.Kind.FINISHED, "$name fertig",
                 "%s beendet · %d mAh · %.3f V".format(prev.runText, prev.capMah, cur.uoutV))
         }
         // Rueckfrage am Lader neu
-        if (cur.run == 12 && prev.run != 12) {
-            out += ChannelEvent(k, ChannelEvent.Kind.DIALOG, "$name: Rückfrage am Lader",
+        if (ChannelLogic.hasQuestion(cur) && !ChannelLogic.hasQuestion(prev)) {
+            out += ChannelEvent(k, ChannelEvent.Kind.DIALOG,
+                if (ChannelLogic.cellCountQuestion(cur)) "$name: Zellenzahl prüfen" else "$name: Rückfrage am Lader",
                 "Der Lader wartet auf eine Bestätigung (Ja/Nein)")
         }
         return out

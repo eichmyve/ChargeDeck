@@ -48,18 +48,12 @@ class ProgramExtrasTest {
         val m = mem(9)
         assertEquals("12.8 V", X.POWER_V.text(X.POWER_V.raw(m)))
         assertEquals("10.0 A", X.POWER_I.text(X.POWER_I.raw(m)))
-        assertFalse(X.POWER_LOCK.isOn(m)); assertFalse(X.POWER_AUTOSTART.isOn(m)); assertFalse(X.POWER_LIVE.isOn(m))
     }
 
-    @Test fun powerOptionBitsAreIndependent() {
-        val m = mem(9).copyOf()
-        X.POWER_AUTOSTART.set(m, true)
-        assertEquals(2L, PM.get(m, X.OFF_POWER_SET, 2))
-        X.POWER_LOCK.set(m, true); X.POWER_LIVE.set(m, true)
-        assertEquals(7L, PM.get(m, X.OFF_POWER_SET, 2))
-        X.POWER_AUTOSTART.set(m, false)
-        assertEquals(5L, PM.get(m, X.OFF_POWER_SET, 2))
-        assertTrue(X.changes(X.POWER, mem(9), m).any { it.startsWith("Schloss:") })
+    @Test fun powerShowsOnlyVoltageAndCurrent() {
+        // Am DX8 sind bei Power nur Spannung und Strom einstellbar
+        assertEquals(listOf(X.POWER_V, X.POWER_I), X.items(X.POWER).filterIsInstance<ProgramExtras.Num>().map { it.field })
+        assertEquals(2, X.items(X.POWER).size)
     }
 
     @Test fun niznTemplateHasUnwrittenPowerAreaThatGetsDefaults() {

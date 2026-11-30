@@ -23,6 +23,7 @@ val ERR_TEXT = mapOf(
     2005 to "Verbindungsunterbruch am Ausgang bei Entladen",
     2006 to "Verbindungsunterbruch am Ausgang",
     2403 to "Balancerkabel",
+    2800 to "Zellenzahl ist höher als eingestellt",
     3000 to "Balancer notwendig",
     3501 to "Anderer Ausgang ist belegt",
     3100 to "Zellenzahl-Autoerkennung fehlgeschlagen - Zellenzahl einstellen"
@@ -40,8 +41,21 @@ data class ChannelData(
     /** Aktiv = Programm laeuft; nicht: Bereit (0), Halten (1), Fertig (40), Fehler (41). */
     val isActive get() = run !in listOf(0, 1, 40, 41)
     val isFinished get() = run == 40
+    /**
+     * Gueltige Abfrage? Der Lader liefert zeitweise Platzhalter 0x8000 (Run 32768, Strom -327.68 A, Fehler 0x8000) –
+     * solche Werte nicht als Zustand werten (sonst z. B. "fertig"-Meldung im Wechsel mit Bereit).
+     */
+    val plausible get() = run < 0x8000 && err != 0x8000 && currentA != -327.68
 
     companion object {
+        /** Abfrage bis zu [tries]-mal wiederholen, bis die Werte plausibel sind; sonst die letzte zurueck. */
+        fun readPlausible(tries: Int = 3, read: () -> ChannelData): ChannelData {
+            var c = read()
+            var n = 1
+            while (!c.plausible && n < tries) { Thread.sleep(80); c = read(); n++ }
+            return c
+        }
+
         fun parse(g: IntArray): ChannelData {
             val balBytes = IntArray(8)
             for (k in 0 until 4) { balBytes[2 * k] = g[27 + k] shr 8; balBytes[2 * k + 1] = g[27 + k] and 0xFF }

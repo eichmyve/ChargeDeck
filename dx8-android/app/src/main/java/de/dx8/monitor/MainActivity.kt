@@ -333,7 +333,10 @@ class MainActivity : Activity() {
             while (polling && gen == pollGen) {
                 val d = dev ?: break
                 try {
-                    val chs = Array(2) { k -> ChannelData.parse(d.readMany(4, (k + 1) * 0x100, 60)) }
+                    val chs = Array(2) { k ->
+                        // Platzhalterwerte (0x8000) trotz Wiederholung: letzten gueltigen Stand behalten
+                        ChannelData.readPlausible { ChannelData.parse(d.readMany(4, (k + 1) * 0x100, 60)) }.let { x -> if (x.plausible) x else last[k] ?: x }
+                    }
                     last = arrayOf(chs[0], chs[1])
                     guard(d, chs)
                     // Ereignisse auch im Hintergrund melden (Benachrichtigung mit Ton)
@@ -399,7 +402,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun readChannel(d: Dx8Device, k: Int) = ChannelData.parse(d.readMany(4, (k + 1) * 0x100, 60))
+    private fun readChannel(d: Dx8Device, k: Int) = ChannelData.readPlausible { ChannelData.parse(d.readMany(4, (k + 1) * 0x100, 60)) }
 
     // ================================================================== Lifecycle
 
@@ -571,8 +574,8 @@ class MainActivity : Activity() {
                             "Bitte am Ladegerät prüfen und mit STOP beenden. Reagiert er nicht, Lader vom Strom trennen.")
             } else if (!mismatch) mismatchWarned[k] = false
 
-            // Rueckfrage am Display: Run 12 und 0 A seit > 1,5 s
-            if (c.run == 12 && c.currentA == 0.0) {
+            // Rueckfrage am Display (Run 12 oder "Zellenzahl pruefen") und 0 A seit > 1,5 s
+            if (ChannelLogic.hasQuestion(c) && c.currentA == 0.0) {
                 if (run12Since[k] == 0L) run12Since[k] = now
                 else if (now - run12Since[k] > 1500 && chargerDialogs[k] == null) showChargerDialog(k)
             } else {
@@ -583,7 +586,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun stateColor(c: ChannelData) = Ui.t.stateColor(c.run)
+    private fun stateColor(c: ChannelData) = if (ChannelLogic.cellCountQuestion(c)) Ui.t.warn else Ui.t.stateColor(c.run)
 
     /** Kopf der Zellanzeige; der Zielwert je Zelle steht fett in Akzentfarbe. */
     private fun colorTarget(s: String): CharSequence {
@@ -731,6 +734,17 @@ class MainActivity : Activity() {
     }
 
     private fun showChargerDialog(k: Int) {
+        val c = last[k]
+        if (c != null && ChannelLogic.cellCountQuestion(c)) {
+            chargerDialogs[k] = AlertDialog.Builder(this)
+                .setTitle("Kanal ${k + 1}: Zellenzahl prüfen")
+                .setMessage(ChannelLogic.cellCountText(c))
+                .setCancelable(false)
+                .setPositiveButton("Ja") { _, _ -> action("Ja an Kanal ${k + 1}") { it.answerDialog(k, true) } }
+                .setNegativeButton("Nein") { _, _ -> action("Nein an Kanal ${k + 1}") { it.answerDialog(k, false) } }
+                .show()
+            return
+        }
         chargerDialogs[k] = AlertDialog.Builder(this)
             .setTitle("Kanal ${k + 1}: Rückfrage am Lader")
             .setMessage("Der Lader wartet auf eine Bestätigung, z. B. „Regeneratives Entladen starten?“\n\n" +
@@ -863,7 +877,7 @@ class MainActivity : Activity() {
             val r = waitRun(d, k, setOf(2, 5, 6, 7, 10, 11, 12, 13, 17, ChannelLogic.RUN_WAITING, 41), 3000)
             if (r.run == 41) {
                 val code = errCode(r.err)
-                ui.post { popup("Kanal ${k + 1}: Start abgelehnt (Fehler $code)", ChannelLogic.startRejectedHint(code)) }
+                ui.post { popup(ChannelLogic.startRejectedTitle(k, code), ChannelLogic.startRejectedHint(code)) }
                 throw Dx8Exception("Lader meldet Fehler $code")
             }
             if (akkuZuAkku) ui.post {
@@ -910,7 +924,7 @@ class MainActivity : Activity() {
         when {
             c == null -> notify("Noch keine Daten von Kanal ${k + 1}")
             c.run == 1 -> onContinuePressed(k)
-            c.run == 12 -> notify("Rückfrage offen – bitte mit Ja/Nein beantworten")
+            ChannelLogic.hasQuestion(c) -> notify("Rückfrage offen – bitte mit Ja/Nein beantworten")
             !c.isActive -> notify("Kanal ${k + 1} läuft nicht")
             else -> action("Halten Kanal ${k + 1}") { markUser(k); it.stop(k) }
         }
@@ -943,7 +957,7 @@ class MainActivity : Activity() {
         val c = last[k]
         when {
             c == null -> notify("Noch keine Daten von Kanal ${k + 1}")
-            c.run == 12 -> notify("Rückfrage offen – bitte mit Ja/Nein beantworten")
+            ChannelLogic.hasQuestion(c) -> notify("Rückfrage offen – bitte mit Ja/Nein beantworten")
             c.run == 0 && !ChannelLogic.isRunning(c, prevTs[k]) -> notify("Kanal ${k + 1} ist bereits bereit")
             else -> action("Stopp Kanal ${k + 1}") { d ->
                 markUser(k)
@@ -1581,9 +1595,7 @@ class MainActivity : Activity() {
             }
         }
         if (p.type == X.POWER) {
-            pages[0].addView(label("Netzteil-Betrieb: Der Ausgang liefert diese Spannung mit der Strombegrenzung. " +
-                    "Laden, Storage, Entladen und Zyklus gelten für dieses Programm nicht."))
-            pages[1].addView(label("Netzteil-Betrieb: Einstellungen im Schritt „Akku“."))
+            pages[0].addView(label("Netzteil-Betrieb: Der Ausgang liefert diese Spannung mit der Strombegrenzung."))
         }
 
         // Ende ENTLADEN: Regenerativer Modus (Hauptseite), danach Schritt ZYKLUS – fuer alle Akkutypen
@@ -1819,7 +1831,9 @@ class MainActivity : Activity() {
         val segs = ArrayList<View>(); val segLabels = ArrayList<TextView>()
         val tvStepTitle = text(18f, bold = true)
         val tvStepHint = label("")
-        var step = startStep.coerceIn(0, WIZARD_STEPS.size - 1)
+        // Sichtbare Schritte: Power hat am DX8 kein Laden/Storage/Entladen/Zyklus
+        val stepIdx = if (p.type == X.POWER) listOf(0, WIZARD_STEPS.size - 1) else WIZARD_STEPS.indices.toList()
+        var step = if (startStep in stepIdx) startStep else 0
         lateinit var dlg: AlertDialog
         var dlgShown = false
         lateinit var showStep: (Int) -> Unit
@@ -1829,6 +1843,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 for (i in WIZARD_STEPS.indices) addView(View(this@MainActivity).apply {
                     layoutParams = LinearLayout.LayoutParams(0, dp(5), 1f).apply { setMargins(dp(2), 0, dp(2), 0) }
+                    if (i !in stepIdx) visibility = View.GONE
                     segs += this
                 })
             })
@@ -1839,6 +1854,7 @@ class MainActivity : Activity() {
                     layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
                     contentDescription = "Schritt ${i + 1}: ${WIZARD_STEPS[i]}"
                     setOnClickListener { showStep(i) }          // direkt zu einem Schritt springen
+                    if (i !in stepIdx) visibility = View.GONE
                     segLabels += this
                 })
             })
@@ -1850,7 +1866,8 @@ class MainActivity : Activity() {
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         showStep = { s ->
-            step = s.coerceIn(0, WIZARD_STEPS.size - 1)
+            step = if (s in stepIdx) s else 0
+            val pos = stepIdx.indexOf(step)
             pages.forEachIndexed { i, pg -> pg.visibility = if (i == step) View.VISIBLE else View.GONE }
             segs.forEachIndexed { i, v ->
                 v.background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(if (i <= step) Ui.t.accent else Ui.t.divider) }
@@ -1859,8 +1876,8 @@ class MainActivity : Activity() {
                 t.setTextColor(if (i == step) Ui.t.accent else Ui.t.textDim)
                 t.setTypeface(Typeface.DEFAULT, if (i == step) Typeface.BOLD else Typeface.NORMAL)
             }
-            tvStepTitle.text = "Schritt ${step + 1} von ${WIZARD_STEPS.size} · ${WIZARD_STEPS[step]}"
-            tvStepHint.text = WIZARD_HINTS[step]
+            tvStepTitle.text = "Schritt ${pos + 1} von ${stepIdx.size} · ${WIZARD_STEPS[step]}"
+            tvStepHint.text = if (p.type == X.POWER && step == 0) "Name, Spannung und Strombegrenzung" else WIZARD_HINTS[step]
             if (step == WIZARD_STEPS.size - 1) {
                 val res = if (readOnly) null else collect()
                 tvSummary.text = when {
@@ -1875,13 +1892,13 @@ class MainActivity : Activity() {
             if (dlgShown) {
                 val last = step == WIZARD_STEPS.size - 1
                 dlg.getButton(AlertDialog.BUTTON_POSITIVE).text = when {
-                    !last -> "Weiter: ${WIZARD_STEPS[step + 1]}"
+                    !last -> "Weiter: ${WIZARD_STEPS[stepIdx[pos + 1]]}"
                     trialOver -> "Schließen"
                     readOnly -> "Als Kopie anlegen"
                     isNew -> "Anlegen …"
                     else -> "Speichern …"
                 }
-                dlg.getButton(AlertDialog.BUTTON_NEGATIVE).apply { isEnabled = step > 0; alpha = if (step > 0) 1f else 0.4f }
+                dlg.getButton(AlertDialog.BUTTON_NEGATIVE).apply { isEnabled = pos > 0; alpha = if (pos > 0) 1f else 0.4f }
             }
         }
         dlg = AlertDialog.Builder(this)
@@ -1893,9 +1910,9 @@ class MainActivity : Activity() {
             .create()
         dlg.setOnShowListener {
             dlgShown = true
-            dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { if (step > 0) showStep(step - 1) }
+            dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { val i = stepIdx.indexOf(step); if (i > 0) showStep(stepIdx[i - 1]) }
             dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (step < WIZARD_STEPS.size - 1) { showStep(step + 1); return@setOnClickListener }
+                if (step < WIZARD_STEPS.size - 1) { showStep(stepIdx[stepIdx.indexOf(step) + 1]); return@setOnClickListener }
                 if (trialOver) { dlg.dismiss(); return@setOnClickListener }
                 if (readOnly) { dlg.dismiss(); editProgram(p, true); return@setOnClickListener }
                 val (nm, changes, name) = collect() ?: return@setOnClickListener

@@ -59,6 +59,9 @@ class AppModel {
     var notice by mutableStateOf<Notice?>(null)
     /** Kanal, fuer den "Trotzdem starten?" gefragt wird (Partner wartet, Programm unbekannt). */
     var askForce by mutableStateOf<Int?>(null)
+    /** Kanal mit offener Rueckfrage "Zellenzahl pruefen" (Popup); je Auftreten einmal gezeigt. */
+    var cellAsk by mutableStateOf<Int?>(null)
+    private val cellAskShown = BooleanArray(2)
     /** Offene Programmwahl zum Start: (Kanal, forced). forced = "Trotzdem starten" bestaetigt. */
     var startDialog by mutableStateOf<Pair<Int, Boolean>?>(null)
     val mismatch = mutableStateListOf(false, false)
@@ -130,7 +133,8 @@ class AppModel {
             while (gen == pollGen) {
                 val c = ctl ?: break
                 try {
-                    val chs = listOf(c.channel(0), c.channel(1))
+                    // Platzhalterwerte (0x8000) trotz Wiederholung: letzten gueltigen Stand behalten
+                    val chs = listOf(c.channel(0), c.channel(1)).mapIndexed { k, x -> if (x.plausible) x else prev[k] ?: x }
                     val now = System.currentTimeMillis()
                     val evs = ArrayList<ChannelEvent>()
                     val mm = BooleanArray(2)
@@ -166,6 +170,13 @@ class AppModel {
             if (h.isNotEmpty() && c.ts < (channels[k]?.ts ?: 0L)) h.clear()
             if (c.isActive || c.currentA != 0.0) { h += Sample(now, c.uoutV, c.currentA, c.cells); if (h.size > 3600) h.removeAt(0) }
             mismatch[k] = mm[k]
+            // Rueckfrage "Zellenzahl pruefen": Popup einmal je Auftreten; verschwindet sie am Lader, Popup schliessen
+            if (ChannelLogic.cellCountQuestion(c)) {
+                if (!cellAskShown[k]) { cellAskShown[k] = true; if (cellAsk == null) cellAsk = k }
+            } else {
+                cellAskShown[k] = false
+                if (cellAsk == k) cellAsk = null
+            }
         }
         channels = chs
     }
@@ -308,7 +319,7 @@ class AppModel {
         if (isNew && inactivityLocked("Neues Ladeprogramm")) return
         managerMode = null
         // ... und Programme nur noch ansehen
-        wizard = ProgramDraft(p, isNew, programs.map { it.name }, trialOver = trialExpired()).also { it.step = startStep.coerceIn(0, ProgramDraft.STEPS.size - 1) }
+        wizard = ProgramDraft(p, isNew, programs.map { it.name }, trialOver = trialExpired()).also { it.step = startStep.takeIf { s -> s in it.stepIdx } ?: 0 }
     }
 
     /** Programm auf den Lader schreiben, zuruecklesen und pruefen; danach Liste neu lesen. */

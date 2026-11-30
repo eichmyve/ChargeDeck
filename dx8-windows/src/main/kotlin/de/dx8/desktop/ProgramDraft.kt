@@ -39,6 +39,8 @@ class ProgramDraft(val p: Program, val isNew: Boolean, private val existingNames
     /** Ladeart mit Balancer-Wahl: Li-Typen und NiZn (am DX8 bestaetigt). */
     val usesBal = de.dx8.monitor.ProgramExtras.usesBalancer(p.type)
     val isPower = p.type == de.dx8.monitor.ProgramExtras.POWER
+    /** Sichtbare Schritte: Power hat am DX8 kein Laden/Storage/Entladen/Zyklus. */
+    val stepIdx: List<Int> = if (isPower) listOf(0, STEPS.size - 1) else STEPS.indices.toList()
     val fields = PM.fields(p.type)
     val vo = Program.voltOffsets(p.type)
 

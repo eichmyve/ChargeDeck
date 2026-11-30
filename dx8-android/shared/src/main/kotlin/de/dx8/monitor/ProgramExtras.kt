@@ -86,9 +86,6 @@ object ProgramExtras {
     /** Netzteil-Betrieb ("Power", Menue M13): Bereich wie am DX8-Display beobachtet (2–36,5 V, 1–30 A). */
     val POWER_V = Field("Ausgangsspannung", OFF_POWER_V, 2, 1000, "V", 2.0, 36.5, 1, 0.1)
     val POWER_I = Field("Strombegrenzung", OFF_POWER_I, 2, 100, "A", 1.0, 30.0, 1, 0.1)
-    val POWER_LOCK = Toggle("Schloss", OFF_POWER_SET, 2, bit = 0)
-    val POWER_AUTOSTART = Toggle("Auto start", OFF_POWER_SET, 2, bit = 1)
-    val POWER_LIVE = Toggle("Live update", OFF_POWER_SET, 2, bit = 2)
 
     // Sicherheit beim Entladen (wie die Ladegrenzen 0x8D/0x8F/0x91)
     val SAFE_D_TEMP = Field("Abschalttemperatur (Entladen)", 0x97, 2, 10, "°C", 20.0, 80.0, 0, 1.0)
@@ -127,7 +124,7 @@ object ProgramExtras {
                 out += safetyD
             }
             type == POWER -> {
-                out += Section("Netzteil", 0, false, listOf(Num(POWER_V), Num(POWER_I), POWER_LOCK, POWER_AUTOSTART, POWER_LIVE))
+                out += Section("Netzteil", 0, false, listOf(Num(POWER_V), Num(POWER_I)))
             }
             isLi(type) -> out += safetyD
         }

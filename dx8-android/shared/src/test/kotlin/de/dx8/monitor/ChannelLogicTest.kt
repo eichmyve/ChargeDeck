@@ -54,6 +54,7 @@ class ChannelLogicTest {
         assertEquals("Verbindungsunterbruch am Ausgang", ERR_TEXT[errCode(0x1401)])   // 2001
         assertEquals("Verbindungsunterbruch am Ausgang bei Entladen", ERR_TEXT[errCode(0x1405)])   // 2005
         assertEquals("Balancerkabel", ERR_TEXT[errCode(0x1803)])                     // 2403
+        assertEquals("Zellenzahl ist höher als eingestellt", ERR_TEXT[errCode(0x1C00)])  // 2800
         assertEquals("Zellspannung über Abschaltspannung", ERR_TEXT[errCode(0x1001)])  // 0x1001 -> 1601
     }
 

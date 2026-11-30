@@ -173,7 +173,7 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("KANAL ${k + 1}", color = c(t.heading), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (ch != null) {
-                val col = c(t.stateColor(ch.run))
+                val col = c(if (ChannelLogic.cellCountQuestion(ch)) t.warn else t.stateColor(ch.run))
                 // Symbol nach Stromrichtung: Laden / Entladen / Halten / Stand
                 val icon = when { ch.currentA > 0.005 -> "⚡"; ch.currentA < -0.005 -> "⇣"; ch.run == 1 -> "❚❚"; ch.isActive -> "●"; else -> "○" }
                 Row(Modifier.alpha(if (ChannelLogic.blinkOn(ch, now)) 1f else 0.25f).clip(RoundedCornerShape(8.dp))
@@ -226,10 +226,10 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
         Spacer(Modifier.height(10.dp))
 
         // Rueckfrage
-        if (ch.run == 12) {
+        if (ChannelLogic.hasQuestion(ch)) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(c(t.warn).copy(alpha = 0.15f)).padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("Rückfrage am Lader (z. B. „Regeneratives Entladen?“)", color = c(t.text), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(ChannelLogic.questionText(ch), color = c(t.text), fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Button(onClick = { m.answer(k, true) }, enabled = !m.busy) { Text("Ja") }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { m.answer(k, false) }, enabled = !m.busy) { Text("Nein") }
@@ -391,6 +391,14 @@ private fun Dialogs(m: AppModel, t: AppTheme) {
     m.notice?.let { n ->
         AlertDialog(onDismissRequest = { m.notice = null }, title = { Text(n.title) }, text = { Text(n.text) },
             confirmButton = { TextButton(onClick = { m.notice = null }) { Text("OK") } })
+    }
+    m.cellAsk?.let { k ->
+        val ch = m.channels.getOrNull(k)
+        if (ch != null) AlertDialog(onDismissRequest = { m.cellAsk = null },
+            title = { Text("Kanal ${k + 1}: Zellenzahl prüfen") },
+            text = { Text(ChannelLogic.cellCountText(ch)) },
+            confirmButton = { TextButton(onClick = { m.cellAsk = null; m.answer(k, true) }, enabled = !m.busy) { Text("Ja") } },
+            dismissButton = { TextButton(onClick = { m.cellAsk = null; m.answer(k, false) }, enabled = !m.busy) { Text("Nein") } })
     }
     m.askForce?.let { k ->
         AlertDialog(onDismissRequest = { m.askForce = null },

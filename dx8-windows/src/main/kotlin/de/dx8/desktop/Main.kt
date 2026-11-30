@@ -37,9 +37,16 @@ fun main(args: Array<String>) {
         val dev = WinHidLink.open()
         try {
             val c = de.dx8.monitor.ChargerControl(dev)
+            val n = args.getOrNull(args.indexOf("--channels") + 1)?.toIntOrNull() ?: 1
+            for (r in 1..n) {
+            if (r > 1) Thread.sleep(1000)
+            println("Statuswort 0x%04X (Bit4 Rueckfrage=%d)".format(dev.read(4, 0, 12)[11], (dev.read(4, 0, 12)[11] shr 4) and 1))
             for (k in 0..1) c.channel(k).let { ch ->
-                println("Kanal ${k + 1}: ${ch.runText} (Code ${ch.run}) · %.3f V · %+.2f A · %d mAh · Laufzeit %d s".format(
-                    ch.uoutV, ch.currentA, ch.capMah, ch.ts / 1000))
+                println("Kanal ${k + 1}: ${ch.runText} (Code ${ch.run}) · %.3f V · %+.2f A · %d mAh · Laufzeit %d s · Fehler %d%s · Dialog 0x%04X · Zellen %s".format(
+                    ch.uoutV, ch.currentA, ch.capMah, ch.ts / 1000, de.dx8.monitor.errCode(ch.err),
+                    de.dx8.monitor.ERR_TEXT[de.dx8.monitor.errCode(ch.err)]?.let { " ($it)" } ?: "", ch.dialog,
+                    ch.cells.joinToString("/")))
+            }
             }
         } finally { dev.close() }
         kotlin.system.exitProcess(0)
@@ -78,6 +85,13 @@ fun main(args: Array<String>) {
             title = "ChargeDeck – iCharger DX8",
             state = rememberWindowState(placement = androidx.compose.ui.window.WindowPlacement.Maximized, size = DpSize(1360.dp, 900.dp))
         ) {
+            // Rueckfrage "Zellenzahl pruefen": Fenster nach vorne holen, damit das Popup sichtbar ist
+            LaunchedEffect(model.cellAsk) {
+                if (model.cellAsk != null) {
+                    if (window.extendedState and java.awt.Frame.ICONIFIED != 0) window.extendedState = window.extendedState and java.awt.Frame.ICONIFIED.inv()
+                    window.isAlwaysOnTop = true; window.toFront(); window.requestFocus(); window.isAlwaysOnTop = false
+                }
+            }
             MenuBar {
                 Menu("Ansicht") {
                     for (t in AppTheme.ALL) RadioButtonItem(t.title, selected = theme.id == t.id) { theme = t; prefs.put("theme", t.id) }
