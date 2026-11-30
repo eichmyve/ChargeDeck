@@ -170,7 +170,6 @@ class AppModel {
             if (h.isNotEmpty() && c.ts < (channels[k]?.ts ?: 0L)) h.clear()
             if (c.isActive || c.currentA != 0.0) { h += Sample(now, c.uoutV, c.currentA, c.cells); if (h.size > 3600) h.removeAt(0) }
             mismatch[k] = mm[k]
-            cycleMem[k] = ChannelLogic.rememberCycleTotal(cycleMem[k], c)
             // Rueckfrage "Zellenzahl pruefen": Popup einmal je Auftreten; verschwindet sie am Lader, Popup schliessen
             if (ChannelLogic.cellCountQuestion(c)) {
                 if (!cellAskShown[k]) { cellAskShown[k] = true; if (cellAsk == null) cellAsk = k }
@@ -227,11 +226,8 @@ class AppModel {
 
     fun partnerCheck(k: Int) = ChannelLogic.partnerCheck(k, channels, akkuZuAkku(1 - k))
 
-    /** Gemerkte Zykluszahl je Kanal (Register 54), damit sie in der Pause sichtbar bleibt. */
-    private val cycleMem = arrayOfNulls<Int>(2)
-
-    /** Zykluszahl: aus dem aus der App gestarteten Zyklus-Programm, sonst die gemerkte aus Register 54. */
-    fun cycleTotal(k: Int): Int? = cycleFromStart(k) ?: cycleMem[k]
+    /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
+    fun cycleTotal(k: Int): Int? = cycleFromStart(k)
 
     private fun cycleFromStart(k: Int): Int? {
         val (op, slot) = startTarget[k] ?: return null

@@ -258,12 +258,8 @@ class ChannelLogicTest {
         g[53] = 1
         assertEquals(null, ChannelLogic.cycleLine(ChannelData.parse(g)))
         assertEquals("Zyklus 1 von 3", ChannelLogic.cycleLine(ChannelData.parse(g), 3))
-        // Register 54 = Zykluszahl (am DX8: Absima mit Zykluszahl 2 -> 2), auch bei Start am Lader
-        g[54] = 2
-        assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ChannelData.parse(g)))
-        g[54] = 0x0302                              // am DX8 gesehen: oberes Byte 3 (Ladephase?), unteres 2 = Zykluszahl
-        assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ChannelData.parse(g)))
-        g[54] = 1                                   // normales Laden: 1 -> keine Anzeige
+        // Register 54 ist nicht die Zykluszahl (am DX8: Absima Zykluszahl 2, im 2. Durchgang 0x0403)
+        g[54] = 0x0403
         assertEquals(null, ChannelLogic.cycleLine(ChannelData.parse(g)))
         // ohne Werte (nur 60 Register oder alles 0): keine Spalte, kein Zyklus
         val old = ChannelData.parse(Samples.channelRegs(run = 7))
@@ -272,15 +268,12 @@ class ChannelLogicTest {
         assertEquals(null, ChannelLogic.cycleLine(old))
     }
 
-    // Am DX8 gesehen: Pause im Zyklus = Run 36, Register 54 unten 0 (0x0300) – Zykluszahl merken
-    @Test fun cyclePauseKeepsCount() {
-        fun ch(run: Int, r54: Int) = ChannelData.parse(Samples.channelRegs(run = run).copyOf(ChannelData.REGS).also { it[53] = 1; it[54] = r54 })
-        assertEquals("Pause", ch(36, 0x0300).runText)
-        var mem: Int? = null
-        mem = ChannelLogic.rememberCycleTotal(mem, ch(7, 0x0302)); assertEquals(2, mem)      // Laden
-        mem = ChannelLogic.rememberCycleTotal(mem, ch(36, 0x0300)); assertEquals(2, mem)     // Pause: behalten
-        assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ch(36, 0x0300), mem))
-        mem = ChannelLogic.rememberCycleTotal(mem, ch(40, 0)); assertEquals(null, mem)       // Fertig: vergessen
-        assertEquals(null, ChannelLogic.rememberCycleTotal(null, ch(7, 1)))                  // normales Laden
+    // Am DX8 gesehen: Pause im Zyklus = Run 36; Durchgang (Register 53) bleibt, Zykluszahl nur vom App-Start
+    @Test fun cyclePause() {
+        fun ch(run: Int, r53: Int) = ChannelData.parse(Samples.channelRegs(run = run).copyOf(ChannelData.REGS).also { it[53] = r53; it[54] = 0x0300 })
+        assertEquals("Pause", ch(36, 1).runText)
+        assertEquals("Zyklus 1 von 2", ChannelLogic.cycleLine(ch(36, 1), 2))
+        assertEquals(null, ChannelLogic.cycleLine(ch(36, 1)))
+        assertEquals("Zyklus 2", ChannelLogic.cycleLine(ch(7, 2)))
     }
 }

@@ -36,9 +36,8 @@ data class ChannelData(
     val capMah: Long, val tInt: Double, val tExt: Double,
     val cells: List<Int>, val balance: List<Int>, val ir: List<Int>,
     /**
-     * Register 54 (laut Protokoll "Control status"), am DX8 zwei Bytes: unteres Byte = Zahl der Durchgaenge –
-     * im Zyklus die Zykluszahl des Programms (Absima 2, LiPO 3), sonst 1, bei Bereit 0. Oberes Byte wechselt im
-     * Ladeverlauf (0 zu Beginn, 3 bei sinkendem Strom – vermutlich die Ladephase), noch nicht zugeordnet.
+     * Register 54 (laut Protokoll "Control status"), am DX8 zwei Bytes, noch nicht zugeordnet. Gesehen:
+     * Bereit 0, Power 1, Zyklus Laden 0x0002 -> 0x0302, Pause 0x0300, 2. Durchgang 0x0403, Entladen 0x0003.
      */
     val irTotal: Int, val irLine: Int, val ctrl: Int, val run: Int, val err: Int, val dialog: Int,
     /** Register 53: laufender Durchgang bei Betriebsart Zyklus (0 = kein Zyklus). */

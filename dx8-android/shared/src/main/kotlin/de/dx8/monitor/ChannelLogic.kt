@@ -114,25 +114,14 @@ object ChannelLogic {
     }
 
     /**
-     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3". Zykluszahl aus dem unteren Byte von Register 54 (am DX8: im Zyklus
-     * die Zykluszahl, sonst 1); ersatzweise [total] aus dem Programm (Start aus der App).
-     * Register 53 steht auch bei normalem Laden auf 1 – ohne erkennbaren Zyklus erst ab Durchgang 2 zeigen.
+     * Zyklus-Fortschritt, z. B. "Zyklus 2 von 3". Durchgang aus Register 53 (am DX8 bestaetigt: 1 -> 2 beim
+     * naechsten Laden); [total] = Zykluszahl des Programms, nur bekannt bei Start aus der App.
+     * Register 53 steht auch bei normalem Laden auf 1 – ohne bekannte Zykluszahl erst ab Durchgang 2 zeigen.
+     * Register 54 ist NICHT die Zykluszahl (am DX8: 0x0002, 0x0302, Pause 0x0300, 2. Durchgang 0x0403).
      */
-    /** Zykluszahl aus Register 54 (unteres Byte), wenn ein Zyklus erkennbar ist (>= 2); in der Pause 0 -> null. */
-    fun cycleTotalOf(c: ChannelData?): Int? = c?.let { (it.ctrl and 0xFF).takeIf { n -> n >= 2 && it.isActive } }
-
-    /**
-     * Gemerkte Zykluszahl eines Kanals nachfuehren: neu gelesene uebernehmen, in der Pause (Register 54 unten 0)
-     * den alten Wert behalten, bei Bereit/Fertig/Fehler vergessen.
-     */
-    fun rememberCycleTotal(prev: Int?, c: ChannelData?): Int? = when {
-        c == null || !c.isActive -> null
-        else -> cycleTotalOf(c) ?: prev
-    }
-
     fun cycleLine(c: ChannelData?, total: Int? = null): String? {
         if (c == null || c.cycle <= 0 || !c.isActive) return null
-        val t = (c.ctrl and 0xFF).takeIf { it >= 2 } ?: total    // unteres Byte = Zykluszahl (oberes: Ladephase?)
+        val t = total
         if ((t == null || t <= 0) && c.cycle < 2) return null
         return "Zyklus ${c.cycle}" + (t?.takeIf { it > 0 }?.let { " von $it" } ?: "")
     }
