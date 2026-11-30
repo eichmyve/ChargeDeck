@@ -126,6 +126,27 @@ object ChannelLogic {
         return "Zyklus ${c.cycle}" + (t?.takeIf { it > 0 }?.let { " von $it" } ?: "")
     }
 
+    /** Run-Code der Pause zwischen Laden und Entladen im Zyklus (am DX8 gesehen). */
+    const val RUN_PAUSE = 36
+
+    /**
+     * Beginn der Zyklus-Pause nachfuehren (Laufzeit des Laders in ms): der Lader liefert keinen Pausen-Timer,
+     * die App zaehlt selbst ab dem ersten Lesen mit Run 36. Ausserhalb der Pause null.
+     */
+    fun pauseMark(prev: Long?, c: ChannelData?): Long? =
+        if (c != null && c.run == RUN_PAUSE) (prev?.takeIf { it <= c.ts } ?: c.ts) else null
+
+    /**
+     * Pausenzeit, z. B. "Pause 01:20" oder mit bekannter Pausendauer [pauseSec] "Pause – noch 01:40".
+     * null ausserhalb der Pause.
+     */
+    fun pauseLine(c: ChannelData?, mark: Long?, pauseSec: Int? = null): String? {
+        if (c == null || c.run != RUN_PAUSE || mark == null) return null
+        val el = ((c.ts - mark) / 1000).coerceAtLeast(0)
+        fun mmss(s: Long) = "%02d:%02d".format(s / 60, s % 60)
+        return if (pauseSec != null && pauseSec > 0) "Pause – noch " + mmss((pauseSec - el).coerceAtLeast(0)) else "Pause " + mmss(el)
+    }
+
     /** z. B. "7.5 / 7.9 / 7.9 mΩ, gesamt 23.3 mΩ, Leitung 37.0 mΩ" */
     fun irSummary(c: ChannelData): String =
         c.ir.joinToString(" / ") { "%.1f".format(java.util.Locale.US, it / 10.0) } +

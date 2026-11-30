@@ -170,6 +170,7 @@ class AppModel {
             if (h.isNotEmpty() && c.ts < (channels[k]?.ts ?: 0L)) h.clear()
             if (c.isActive || c.currentA != 0.0) { h += Sample(now, c.uoutV, c.currentA, c.cells); if (h.size > 3600) h.removeAt(0) }
             mismatch[k] = mm[k]
+            pauseMark[k] = ChannelLogic.pauseMark(pauseMark[k], c)
             // Rueckfrage "Zellenzahl pruefen": Popup einmal je Auftreten; verschwindet sie am Lader, Popup schliessen
             if (ChannelLogic.cellCountQuestion(c)) {
                 if (!cellAskShown[k]) { cellAskShown[k] = true; if (cellAsk == null) cellAsk = k }
@@ -228,6 +229,22 @@ class AppModel {
 
     /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
     fun cycleTotal(k: Int): Int? = cycleFromStart(k)
+
+    /** Beginn der laufenden Zyklus-Pause je Kanal (Laufzeit des Laders in ms), selbst mitgezaehlt. */
+    val pauseMark = arrayOfNulls<Long>(2)
+
+    /** Pausendauer in s aus dem aus der App gestarteten Zyklus-Programm, sonst null. */
+    fun pauseSec(k: Int): Int? {
+        val (op, slot) = startTarget[k] ?: return null
+        if (op != 3) return null
+        val p = programs.firstOrNull { it.slot == slot } ?: return null
+        return de.dx8.monitor.ProgramMemory.get(p.raw, de.dx8.monitor.ProgramMemory.CYCLE_DELAY.off, 2).toInt() * 60
+    }
+
+    /** Zeile unter dem Kanal-Kopf: Zyklus und Pause, z. B. "Zyklus 2 · Pause 01:20". */
+    fun cycleStatus(k: Int, ch: ChannelData?): String? =
+        listOfNotNull(ChannelLogic.cycleLine(ch, cycleTotal(k)), ChannelLogic.pauseLine(ch, pauseMark[k], pauseSec(k)))
+            .takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
     private fun cycleFromStart(k: Int): Int? {
         val (op, slot) = startTarget[k] ?: return null

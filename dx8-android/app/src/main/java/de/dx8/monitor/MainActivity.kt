@@ -560,7 +560,9 @@ class MainActivity : Activity() {
             if (!demo && ChannelLogic.mismatchNow(c)) { if (mismatchSince[k] == 0L) mismatchSince[k] = now } else mismatchSince[k] = 0L
             val mismatch = ChannelLogic.mismatchConfirmed(mismatchSince[k], now)
             val errLine = ChannelLogic.errorLine(c)          // nur bei unbekanntem Fehlercode
-            val cycleLine = ChannelLogic.cycleLine(c, cycleTotal(k))
+            pauseMark[k] = ChannelLogic.pauseMark(pauseMark[k], c)
+            val cycleLine = listOfNotNull(ChannelLogic.cycleLine(c, cycleTotal(k)), ChannelLogic.pauseLine(c, pauseMark[k], pauseSec(k)))
+                .takeIf { it.isNotEmpty() }?.joinToString(" · ")
             tvErr[k]!!.setTextColor(if (errLine == null && !mismatch && cycleLine != null) Ui.t.accent else Ui.t.error)
             if (errLine != null) {
                 tvErr[k]!!.text = errLine
@@ -593,6 +595,17 @@ class MainActivity : Activity() {
 
     /** Zykluszahl des aus der App gestarteten Zyklus-Programms (Betriebsart 3), sonst null. */
     private fun cycleTotal(k: Int): Int? = cycleFromStart(k)
+
+    /** Beginn der laufenden Zyklus-Pause je Kanal (Laufzeit des Laders in ms), selbst mitgezaehlt. */
+    private val pauseMark = arrayOfNulls<Long>(2)
+
+    /** Pausendauer in s aus dem aus der App gestarteten Zyklus-Programm, sonst null. */
+    private fun pauseSec(k: Int): Int? {
+        val (op, slot) = startTarget[k] ?: return null
+        if (op != 3) return null
+        val p = programs.firstOrNull { it.slot == slot } ?: return null
+        return ProgramMemory.get(p.raw, ProgramMemory.CYCLE_DELAY.off, 2).toInt() * 60
+    }
 
     private fun cycleFromStart(k: Int): Int? {
         val (op, slot) = startTarget[k] ?: return null

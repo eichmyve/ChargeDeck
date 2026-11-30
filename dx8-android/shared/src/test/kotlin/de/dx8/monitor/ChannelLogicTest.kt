@@ -276,4 +276,18 @@ class ChannelLogicTest {
         assertEquals(null, ChannelLogic.cycleLine(ch(36, 1)))
         assertEquals("Zyklus 2", ChannelLogic.cycleLine(ch(7, 2)))
     }
+
+    // Der Lader liefert keinen Pausen-Timer (nur die Laufzeit zaehlt weiter) – die App zaehlt selbst
+    @Test fun pauseTimer() {
+        fun ch(run: Int, tsMs: Long) = ChannelData.parse(Samples.channelRegs(run = run, ts = tsMs))
+        var mark: Long? = null
+        mark = ChannelLogic.pauseMark(mark, ch(36, 800_000)); assertEquals(800_000L, mark)
+        mark = ChannelLogic.pauseMark(mark, ch(36, 880_000)); assertEquals(800_000L, mark)
+        assertEquals("Pause 01:20", ChannelLogic.pauseLine(ch(36, 880_000), mark))
+        assertEquals("Pause – noch 01:40", ChannelLogic.pauseLine(ch(36, 880_000), mark, 180))
+        assertEquals("Pause – noch 00:00", ChannelLogic.pauseLine(ch(36, 999_000), mark, 180))
+        assertEquals(null, ChannelLogic.pauseMark(mark, ch(13, 990_000)))                 // Entladen: Pause vorbei
+        assertEquals(null, ChannelLogic.pauseLine(ch(13, 990_000), mark))
+        assertEquals(5_000L, ChannelLogic.pauseMark(800_000, ch(36, 5_000)))               // neuer Lauf: neu beginnen
+    }
 }

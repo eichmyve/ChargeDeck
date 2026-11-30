@@ -191,7 +191,7 @@ private fun ChannelCard(m: AppModel, t: AppTheme, k: Int, now: Long, modifier: M
             return@Column
         }
         ChannelLogic.errorLine(ch)?.let { Text(it, color = c(t.error), fontSize = 13.sp) }
-        ChannelLogic.cycleLine(ch, m.cycleTotal(k))?.let { Text(it, color = c(t.accent), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+        m.cycleStatus(k, ch)?.let { Text(it, color = c(t.accent), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
         if (m.mismatch[k]) Text("Anzeige stimmt nicht: meldet „${ch.runText}“, liefert aber %+.2f A – am Lader prüfen".format(ch.currentA),
             color = c(t.error), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
