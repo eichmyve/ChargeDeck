@@ -36,14 +36,17 @@ class AppModel {
     private val prefs = Preferences.userRoot().node("de/dx8/chargedeck")
 
     // ---------------------------------------------------------------- Einstellungen
-    var viaWifi by mutableStateOf(prefs.getBoolean("viaWifi", false))
+    /** Verbindungsart: "usb", "wlan" (WLAN-Bruecke, Raspberry Pi) oder "ble" (Bluetooth-Bruecke, Pico 2 W). */
+    var mode by mutableStateOf(prefs.get("mode", if (prefs.getBoolean("viaWifi", false)) "wlan" else "usb"))
     var host by mutableStateOf(prefs.get("host", "dx8bridge.local"))
     var port by mutableStateOf(prefs.getInt("port", TcpHidLink.DEFAULT_PORT))
     var token by mutableStateOf(prefs.get("token", ""))
+    var bleToken by mutableStateOf(prefs.get("bleToken", ""))
 
-    fun saveConnection(wifi: Boolean, h: String, p: Int, t: String) {
-        viaWifi = wifi; host = h.trim(); port = p; token = t.trim()
-        prefs.putBoolean("viaWifi", viaWifi); prefs.put("host", host); prefs.putInt("port", port); prefs.put("token", token)
+    fun saveConnection(m: String, h: String, p: Int, t: String, bt: String) {
+        mode = m; host = h.trim(); port = p; token = t.trim(); bleToken = bt.trim()
+        prefs.put("mode", mode); prefs.putBoolean("viaWifi", mode == "wlan")
+        prefs.put("host", host); prefs.putInt("port", port); prefs.put("token", token); prefs.put("bleToken", bleToken)
     }
 
     // ---------------------------------------------------------------- Zustand
@@ -94,18 +97,28 @@ class AppModel {
     // ---------------------------------------------------------------- Verbinden
     fun connect() {
         if (connected || demo) return
-        connText = if (viaWifi) "Verbinde mit WLAN-Brücke $host:$port …" else "Suche DX8 am USB …"; connOk = false
-        val wifi = viaWifi; val h = host; val p = port; val t = token
+        connText = when (mode) {
+            "wlan" -> "Verbinde mit WLAN-Brücke $host:$port …"
+            "ble" -> "Suche Bluetooth-Brücke ChargeDeck-DX8 …"
+            else -> "Suche DX8 am USB …"
+        }
+        connOk = false
+        val m = mode; val h = host; val p = port; val t = token; val bt = bleToken
         Thread {
             try {
-                val d = if (wifi) Dx8Device(TcpHidLink(h, p, t)) else WinHidLink.open()
-                val ci = try { ChargerInfo.read(d) } catch (_: Exception) { null }
+                val d = when (m) {
+                    "wlan" -> Dx8Device(TcpHidLink(h, p, t))
+                    "ble" -> Dx8Device(BleHelper.open(bt))
+                    else -> WinHidLink.open()
+                }
+                val ci = try { ChargerInfo.read(d) } catch (e: Exception) { if (m == "ble") { d.close(); throw e }; null }
                 dev = d; ctl = ChargerControl(d)
+                val via = when (m) { "wlan" -> "WLAN-Brücke $h"; "ble" -> "Bluetooth-Brücke"; else -> "USB" }
                 ui {
                     info = ci; connected = true; connOk = true
-                    connText = (if (wifi) "WLAN-Brücke $h" else "USB") + (ci?.let { " · Firmware ${it.firmware}" } ?: "")
+                    connText = via + (ci?.let { " · Firmware ${it.firmware}" } ?: "")
                 }
-                log("Verbunden " + (if (wifi) "über WLAN-Brücke $h:$p" else "über USB"))
+                log("Verbunden über " + (if (m == "wlan") "$via:$p" else via))
                 startPolling()
             } catch (e: Exception) {
                 ui { connText = e.message ?: "Verbindung fehlgeschlagen"; connOk = false }

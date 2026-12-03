@@ -184,7 +184,7 @@ class MainActivity : Activity() {
                     if (d != null && i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) connect(d)
                     else setConn("USB-Berechtigung verweigert", false)
                 }
-                UsbManager.ACTION_USB_DEVICE_ATTACHED -> if (!viaWifi) tryConnect()
+                UsbManager.ACTION_USB_DEVICE_ATTACHED -> if (connMode == "usb") tryConnect()
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     val d = deviceFrom(i)
                     if (dev?.viaBridge != true && (d == null || (d.vendorId == Dx8Device.VID && d.productId == Dx8Device.PID))) disconnect("DX8 getrennt")
@@ -198,11 +198,12 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
         else i.getParcelableExtra(UsbManager.EXTRA_DEVICE)
 
-    // ---- Verbindungsart: USB direkt oder WLAN-Bruecke (Raspberry Pi) ----
-    private var viaWifi = false
+    // ---- Verbindungsart: "usb" direkt, "wlan" WLAN-Bruecke (Raspberry Pi), "ble" Bluetooth-Bruecke (Pico 2 W) ----
+    private var connMode = "usb"
     private var bridgeHost = "dx8bridge.local"
     private var bridgePort = TcpHidLink.DEFAULT_PORT
     private var bridgeToken = ""
+    private var bleToken = ""
 
     private fun connectBridge() {
         if (bridgeHost.isBlank()) { setConn("WLAN-Brücke: Adresse in den Einstellungen eintragen", false); return }
@@ -210,21 +211,45 @@ class MainActivity : Activity() {
         connectWith { Dx8Device(TcpHidLink(bridgeHost.trim(), bridgePort, bridgeToken.trim())) }
     }
 
-    /** Schutzgrenze an die WLAN-Bruecke uebertragen (wirkt dort auch ohne App). */
+    private var blePermAsked = false
+    private val REQ_BLE = 7
+
+    /** Bluetooth-Bruecke (Pico 2 W): zuerst Berechtigungen, dann suchen und verbinden. */
+    private fun connectBle() {
+        val missing = BleHidLink.permissions.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            setConn("Bluetooth-Brücke: Berechtigung „Geräte in der Nähe“ nötig", false)
+            if (!blePermAsked) { blePermAsked = true; requestPermissions(missing.toTypedArray(), REQ_BLE) }
+            return
+        }
+        setConn("Suche Bluetooth-Brücke ${BleHidLink.NAME} …", false)
+        connectWith { Dx8Device(BleHidLink.open(this, bleToken.trim())) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_BLE) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) tryConnect()
+            else setConn("Bluetooth-Brücke: ohne Berechtigung „Geräte in der Nähe“ nicht möglich", false)
+        }
+    }
+
+    /** Schutzgrenze an die Bruecke (WLAN oder Bluetooth) uebertragen (wirkt dort auch ohne App). */
     private fun pushBridgeGuard(d: Dx8Device) {
         if (!d.viaBridge) return
         try {
             val r = d.setBridgeGuard(guardOn, uinLimit)
-            if (r != null) ui.post { log("WLAN-Brücke: Schutz %s, Grenze %.2f V".format(if (r.first) "an" else "aus", r.second)) }
+            if (r != null) ui.post { log("${d.bridgeLabel}: Schutz %s, Grenze %.2f V".format(if (r.first) "an" else "aus", r.second)) }
         } catch (e: Exception) {
-            ui.post { notify("WLAN-Brücke: Schutz nicht übertragen – ${e.message}") }
+            ui.post { notify("${d.bridgeLabel}: Schutz nicht übertragen – ${e.message}") }
         }
     }
 
     private fun tryConnect() {
         if (demo) stopDemo()
         if (dev != null) return
-        if (viaWifi) { connectBridge(); return }
+        if (connMode == "wlan") { connectBridge(); return }
+        if (connMode == "ble") { connectBle(); return }
         val d = Dx8Device.find(usb)
         if (d == null) { setConn("Kein DX8 gefunden – per USB-OTG anstecken", false); return }
         if (usb.hasPermission(d)) { connect(d); return }
@@ -249,7 +274,7 @@ class MainActivity : Activity() {
                 val info = try { x.read(4, 0, 12) } catch (e: Exception) { x.close(); throw e }
                 dev = x
                 pushBridgeGuard(x)
-                val via = if (x.viaBridge) " über WLAN-Brücke $bridgeHost" else ""
+                val via = when (x.bridgeLabel) { null -> ""; "WLAN-Brücke" -> " über WLAN-Brücke $bridgeHost"; else -> " über ${x.bridgeLabel}" }
                 ui.post {
                     setConn("Verbunden$via: DX8 (ID 0x%04X, FW %d, HW %d)".format(info[0], info[7], info[8]), true)
                     // Ueberwachung im Hintergrund: Dienst + Erlaubnis fuer Benachrichtigungen (Android 13+)
@@ -291,7 +316,8 @@ class MainActivity : Activity() {
                 MonitorService.stop(this@MainActivity)
                 return
             }
-            if (viaWifi) connectBridge()
+            if (connMode == "wlan") connectBridge()
+            else if (connMode == "ble") { if (!connecting) connectBle() }
             else {
                 val d = Dx8Device.find(usb)
                 if (d != null && usb.hasPermission(d)) connect(d)
@@ -2431,10 +2457,11 @@ class MainActivity : Activity() {
         guardOn = prefs.getBoolean("guardOn", true)
         uinLimit = prefs.getFloat("uinLimit", 25.2f).toDouble()
         Ui.t = AppTheme.byId(prefs.getString("design", null))
-        viaWifi = prefs.getString("connMode", "usb") == "wlan"
+        connMode = prefs.getString("connMode", "usb").takeIf { it == "wlan" || it == "ble" } ?: "usb"
         bridgeHost = prefs.getString("bridgeHost", "dx8bridge.local") ?: "dx8bridge.local"
         bridgePort = prefs.getInt("bridgePort", TcpHidLink.DEFAULT_PORT)
         bridgeToken = prefs.getString("bridgeToken", "") ?: ""
+        bleToken = prefs.getString("bleToken", "") ?: ""
     }
 
     // ================================================================== Design
@@ -2565,13 +2592,14 @@ class MainActivity : Activity() {
         guardBox.addView(cbGuard); guardBox.addView(row)
         box.addView(guardBox)
         // (Aufzeichnung als CSV: entfernt, es werden keine Dateien mehr geschrieben)
-        // Verbindung: USB direkt oder WLAN-Bruecke (Raspberry Pi)
+        // Verbindung: USB direkt, WLAN-Bruecke (Raspberry Pi) oder Bluetooth-Bruecke (Pico 2 W)
         box.addView(text(16f, bold = true).apply { text = "VERBINDUNG"; setPadding(0, dp(14), 0, dp(2)) })
         val rgConn = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
         val rbUsb = android.widget.RadioButton(this).apply { text = "USB direkt am Tablet"; id = View.generateViewId() }
         val rbWifi = android.widget.RadioButton(this).apply { text = "Über WLAN-Brücke (Raspberry Pi)"; id = View.generateViewId() }
-        rgConn.addView(rbUsb); rgConn.addView(rbWifi)
-        rgConn.check(if (viaWifi) rbWifi.id else rbUsb.id)
+        val rbBle = android.widget.RadioButton(this).apply { text = "Über Bluetooth-Brücke (Pico 2 W)"; id = View.generateViewId() }
+        rgConn.addView(rbUsb); rgConn.addView(rbWifi); rgConn.addView(rbBle)
+        rgConn.check(when (connMode) { "wlan" -> rbWifi.id; "ble" -> rbBle.id; else -> rbUsb.id })
         box.addView(rgConn)
         val wifiBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, 0, 0) }
         fun wifiField(label: String, value: String, type: Int) = EditText(this).apply {
@@ -2588,7 +2616,21 @@ class MainActivity : Activity() {
         wifiBox.addView(label("Adresse, Port und Passwort zeigt das Installationsskript auf dem Pi an. " +
                 "Der Schutz Eingangsbatterie wird an die Brücke übertragen und wirkt dort auch ohne App."))
         box.addView(wifiBox)
-        fun showWifi() { wifiBox.visibility = if (rgConn.checkedRadioButtonId == rbWifi.id) View.VISIBLE else View.GONE }
+        val bleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, 0, 0) }
+        val etBleToken = EditText(this).apply {
+            setText(bleToken); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setEms(12)
+        }
+        bleBox.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(text(14f).apply { text = "Passwort"; minWidth = dp(90) }); addView(etBleToken)
+        })
+        bleBox.addView(label("Die App sucht den Pico „${BleHidLink.NAME}“ in der Nähe. Das Passwort steht in der " +
+                "Datei secret.h der Pico-Firmware. Der Schutz Eingangsbatterie wird an den Pico übertragen und wirkt dort auch ohne App."))
+        box.addView(bleBox)
+        fun showWifi() {
+            wifiBox.visibility = if (rgConn.checkedRadioButtonId == rbWifi.id) View.VISIBLE else View.GONE
+            bleBox.visibility = if (rgConn.checkedRadioButtonId == rbBle.id) View.VISIBLE else View.GONE
+        }
         rgConn.setOnCheckedChangeListener { _, _ -> showWifi() }
         showWifi()
         // Design (eigener Punkt, Wechsel sofort)
@@ -2609,14 +2651,18 @@ class MainActivity : Activity() {
                 prefs.edit().putBoolean("guardOn", guardOn).putFloat("uinLimit", v.toFloat()).apply()
                 log("Einstellungen: STOP bei Eingang ≥ %.2f V %s".format(uinLimit, if (guardOn) "aktiv" else "aus"))
                 // Verbindung uebernehmen; bei Aenderung neu verbinden
-                val newWifi = rgConn.checkedRadioButtonId == rbWifi.id
+                val newMode = when (rgConn.checkedRadioButtonId) { rbWifi.id -> "wlan"; rbBle.id -> "ble"; else -> "usb" }
                 val newHost = etHost.text.toString().trim()
                 val newPort = etPort.text.toString().trim().toIntOrNull()?.takeIf { it in 1..65535 } ?: TcpHidLink.DEFAULT_PORT
                 val newToken = etToken.text.toString().trim()
-                val changed = newWifi != viaWifi || (newWifi && (newHost != bridgeHost || newPort != bridgePort || newToken != bridgeToken))
-                viaWifi = newWifi; bridgeHost = newHost; bridgePort = newPort; bridgeToken = newToken
-                prefs.edit().putString("connMode", if (viaWifi) "wlan" else "usb").putString("bridgeHost", bridgeHost)
-                    .putInt("bridgePort", bridgePort).putString("bridgeToken", bridgeToken).apply()
+                val newBleToken = etBleToken.text.toString().trim()
+                val changed = newMode != connMode ||
+                        (newMode == "wlan" && (newHost != bridgeHost || newPort != bridgePort || newToken != bridgeToken)) ||
+                        (newMode == "ble" && newBleToken != bleToken)
+                connMode = newMode; bridgeHost = newHost; bridgePort = newPort; bridgeToken = newToken; bleToken = newBleToken
+                if (changed) blePermAsked = false
+                prefs.edit().putString("connMode", connMode).putString("bridgeHost", bridgeHost)
+                    .putInt("bridgePort", bridgePort).putString("bridgeToken", bridgeToken).putString("bleToken", bleToken).apply()
                 if (changed && !demo) {
                     if (dev != null) disconnect("Verbindungsart geändert")
                     ui.postDelayed({ tryConnect() }, 500)

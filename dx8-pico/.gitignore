@@ -1,0 +1,12 @@
+build/
+# Passwort der Bruecke: nur lokal
+src/secret.h
+# SolidWorks: Sperrdateien, Pico-Modell von Raspberry Pi, alte Platzhalter
+gehaeuse/solidworks/~$*
+gehaeuse/solidworks/pico-w-offiziell/
+gehaeuse/solidworks/ChargeDeck-Pico-Bruecke.STEP
+gehaeuse/solidworks/*Platzhalter*
+gehaeuse/solidworks/Teil*.SLDPRT
+gehaeuse/gehaeuse.py
+gehaeuse/ChargeDeck-Pico-Gehaeuse.step
+gehaeuse/solidworks/ChargeDeck-Pico-Bruecke.SLDASM

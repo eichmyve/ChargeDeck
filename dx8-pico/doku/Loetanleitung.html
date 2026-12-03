@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ChargeDeck DX8-Brücke – Lötanleitung</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#1d2329; --muted:#5b6670; --line:#d5dbe0; --accent:#0b6e4f; --warn:#b4441c; --bg:#f4f7f8; }
+  body { background:#fff; color:var(--ink); font: 10.5pt/1.45 "Segoe UI", Arial, sans-serif; margin:0; }
+  h1 { font-size: 20pt; margin: 0 0 2mm; letter-spacing:-0.3px; }
+  h2 { font-size: 13pt; margin: 7mm 0 2.5mm; padding-bottom:1mm; border-bottom: 1.5px solid var(--accent); color:var(--accent); break-after: avoid; }
+  .sub { color:var(--muted); margin:0 0 5mm; }
+  table { border-collapse: collapse; width:100%; margin: 2mm 0; break-inside: avoid; }
+  th, td { border:1px solid var(--line); padding: 1.6mm 2.2mm; text-align:left; vertical-align:top; }
+  th { background:var(--bg); font-weight:600; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; border:1px solid #555; vertical-align:-1px; margin-right:4px; }
+  ol { padding-left: 6mm; margin: 2mm 0; } li { margin: 1.2mm 0; }
+  .box { border-left: 4px solid var(--warn); background:#fbf1ec; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  .box.ok { border-color: var(--accent); background:#ecf6f2; }
+  .box b:first-child { color: var(--warn); } .box.ok b:first-child { color: var(--accent); }
+  figure { margin: 3mm 0; break-inside: avoid; text-align:center; }
+  figure img { max-width:100%; max-height: 58mm; border:1px solid var(--line); border-radius:3px; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 1.2mm; }
+  .cols { display:flex; gap:5mm; } .cols > figure { flex:1; }
+  .page { break-before: page; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background:var(--bg); padding:0 3px; border-radius:2px; }
+  .check td:first-child { width: 7mm; text-align:center; font-size: 12pt; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<h1>ChargeDeck DX8-Brücke – Lötanleitung</h1>
+<p class="sub">USB-C-Kabel an den Raspberry Pi Pico 2 W anlöten · Stromversorgung über Powerbank (Micro-USB) · Gehäuse mit Schnappdeckel</p>
+
+<h2>1&nbsp; Material und Werkzeug</h2>
+<table>
+  <tr><th style="width:40%">Teil</th><th>Hinweis</th></tr>
+  <tr><td>Raspberry Pi Pico 2 W</td><td><b>Firmware vorher aufspielen</b> (<code>dx8pico.uf2</code>), solange noch kein Kabel angelötet ist.</td></tr>
+  <tr><td>USB-A-auf-USB-C-Kabel, Ø 3,3 mm</td><td>Das <b>C-Ende</b> geht zum DX8. Der C-Stecker enthält den 56-kΩ-Widerstand, an dem der DX8 einen Host erkennt. <b>Kein C-auf-C-Kabel</b> nehmen.</td></tr>
+  <tr><td>Micro-USB-Ladekabel <b>ohne Datenleitungen</b> („charge only“)</td><td>Von der Powerbank zum Pico. Ein normales Datenkabel geht nur, wenn die weisse und die grüne Ader gekappt sind.</td></tr>
+  <tr><td>Gehäuse (Unterteil und Deckel, PETG)</td><td>STL-Dateien im Ordner <code>gehaeuse/solidworks</code></td></tr>
+  <tr><td>4 Schrauben M2 × 5, selbstschneidend für Kunststoff</td><td>Befestigen den Pico auf den Domen (Bohrung 1,8 mm).</td></tr>
+  <tr><td>1 kleiner Kabelbinder (2,5 mm)</td><td>Zugentlastung an den beiden Stegen</td></tr>
+  <tr><td>Lötkolben mit feiner Spitze (≈ 330 °C), Lötzinn 0,5 mm, Flussmittel</td><td>Die Testpunkte sind nur ca. 1,5 mm gross.</td></tr>
+  <tr><td>Abisolierzange, Seitenschneider, Multimeter</td><td>Multimeter für die Durchgangsprüfung am Schluss</td></tr>
+</table>
+
+<h2>2&nbsp; Belegung</h2>
+<table>
+  <tr><th>Ader im USB-Kabel</th><th>Signal</th><th>Anschluss am Pico</th><th>Seite</th><th>Aderlänge*</th></tr>
+  <tr><td><span class="sw" style="background:#d22"></span>rot</td><td>VBUS +5 V</td><td><b>Pin 40 (VBUS)</b>, Ecke an der USB-Buchse</td><td>Oberseite</td><td>≈ 42 mm</td></tr>
+  <tr><td><span class="sw" style="background:#111"></span>schwarz</td><td>GND</td><td><b>TP1</b> (alternativ Pin 38 GND)</td><td>Unterseite</td><td>≈ 32 mm</td></tr>
+  <tr><td><span class="sw" style="background:#fff"></span>weiss</td><td>D−</td><td><b>TP2</b> (USB DM)</td><td>Unterseite</td><td>≈ 30 mm</td></tr>
+  <tr><td><span class="sw" style="background:#2a8a3e"></span>grün</td><td>D+</td><td><b>TP3</b> (USB DP)</td><td>Unterseite</td><td>≈ 36 mm</td></tr>
+  <tr><td>Schirm / Geflecht</td><td>–</td><td>zusammendrehen und kurz abschneiden, oder an TP1</td><td>–</td><td>–</td></tr>
+</table>
+<p style="font-size:9pt;color:var(--muted);margin:0">* gemessen ab dem Ende des Kabelmantels, mit etwas Reserve. Die Wege entsprechen der SolidWorks-Baugruppe.</p>
+
+<div class="box"><b>Aufdruck prüfen:</b> Die Bezeichnungen TP1, TP2, TP3 und VBUS stehen auf der <b>Unterseite</b> des Pico. Welcher der beiden Punkte direkt an der Buchse TP2 und welcher TP3 ist, sagt nur der Aufdruck. Vertauschte Datenleitungen schaden nichts, aber dann erkennt der Pico den DX8 nicht: einfach die weisse und grüne Ader tauschen.</div>
+
+<figure>
+<svg viewBox="0 0 640 300" width="100%" style="max-height:92mm" xmlns="http://www.w3.org/2000/svg">
+  <rect x="478.4" y="20" width="16" height="262" fill="#e7ebee" stroke="#b9c2c9"/>
+  <text x="486.4" y="14" font-size="10" fill="#5b6670" text-anchor="middle">Gehäusewand</text>
+  <rect x="60" y="40" width="408" height="168" rx="6" fill="#2f5d3a" stroke="#1d3a24"/>
+  <g fill="#c9b27a"><circle cx="71.0" cy="52.9" r="4"/><circle cx="91.3" cy="52.9" r="4"/><circle cx="111.6" cy="52.9" r="4"/><circle cx="131.9" cy="52.9" r="4"/><circle cx="152.2" cy="52.9" r="4"/><circle cx="172.6" cy="52.9" r="4"/><circle cx="192.9" cy="52.9" r="4"/><circle cx="213.2" cy="52.9" r="4"/><circle cx="233.5" cy="52.9" r="4"/><circle cx="253.8" cy="52.9" r="4"/><circle cx="274.2" cy="52.9" r="4"/><circle cx="294.5" cy="52.9" r="4"/><circle cx="314.8" cy="52.9" r="4"/><circle cx="335.1" cy="52.9" r="4"/><circle cx="355.4" cy="52.9" r="4"/><circle cx="375.8" cy="52.9" r="4"/><circle cx="396.1" cy="52.9" r="4"/><circle cx="416.4" cy="52.9" r="4"/><circle cx="436.7" cy="52.9" r="4"/><circle cx="457.0" cy="52.9" r="4"/><circle cx="71.0" cy="195.1" r="4"/><circle cx="91.3" cy="195.1" r="4"/><circle cx="111.6" cy="195.1" r="4"/><circle cx="131.9" cy="195.1" r="4"/><circle cx="152.2" cy="195.1" r="4"/><circle cx="172.6" cy="195.1" r="4"/><circle cx="192.9" cy="195.1" r="4"/><circle cx="213.2" cy="195.1" r="4"/><circle cx="233.5" cy="195.1" r="4"/><circle cx="253.8" cy="195.1" r="4"/><circle cx="274.2" cy="195.1" r="4"/><circle cx="294.5" cy="195.1" r="4"/><circle cx="314.8" cy="195.1" r="4"/><circle cx="335.1" cy="195.1" r="4"/><circle cx="355.4" cy="195.1" r="4"/><circle cx="375.8" cy="195.1" r="4"/><circle cx="396.1" cy="195.1" r="4"/><circle cx="416.4" cy="195.1" r="4"/><circle cx="436.7" cy="195.1" r="4"/><circle cx="457.0" cy="195.1" r="4"/></g>
+  <g fill="#fff" stroke="#c9b27a" stroke-width="2"><circle cx="76.0" cy="78.4" r="5"/><circle cx="76.0" cy="169.6" r="5"/><circle cx="452.0" cy="78.4" r="5"/><circle cx="452.0" cy="169.6" r="5"/></g>
+  <rect x="450.4" y="92.0" width="28.4" height="64" rx="3" fill="#c3c9ce" fill-opacity="0.35" stroke="#7d868d" stroke-dasharray="3 2"/>
+  <text x="472.0" y="164.0" font-size="8" fill="#ddd" text-anchor="middle">Buchse</text>
+  <rect x="442.4" y="209.2" width="16" height="16" fill="#9aa5ad"/>
+  <rect x="442.4" y="254.8" width="16" height="16" fill="#9aa5ad"/>
+  <rect x="438.4" y="226.8" width="200" height="26.4" rx="4" fill="#2b2b2b"/>
+  <text x="590" y="244" font-size="10" fill="#fff" text-anchor="middle">zum DX8</text>
+  <rect x="447.4" y="204.8" width="6" height="110.4" fill="none" stroke="#f0a020" stroke-width="2.5" stroke-dasharray="4 2"/>
+  <polyline points="442.0,231.0 422.4,231.0 422.4,52.9 456.8,52.9" fill="none" stroke="#d22" stroke-width="4" stroke-linejoin="round" stroke-dasharray="7 4"/>
+  <polyline points="442.0,237.0 419.2,237.0 419.2,132.0 458.4,132.0" fill="none" stroke="#fff" stroke-width="5.5" stroke-linejoin="round" /><polyline points="442.0,237.0 419.2,237.0 419.2,132.0 458.4,132.0" fill="none" stroke="#888" stroke-width="1" stroke-linejoin="round" />
+  <polyline points="442.0,243.0 400.0,243.0 400.0,124.0 432.0,124.0" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round" />
+  <polyline points="442.0,249.0 409.6,249.0 409.6,116.0 458.4,116.0" fill="none" stroke="#2a8a3e" stroke-width="4" stroke-linejoin="round" />
+  <g stroke="#7a6a3c" stroke-width="1.5" fill="#e8d9a8">
+    <circle cx="432.0" cy="124.0" r="5.5"/><circle cx="458.4" cy="132.0" r="5.5"/><circle cx="458.4" cy="116.0" r="5.5"/>
+  </g>
+  <circle cx="456.8" cy="52.9" r="7" fill="none" stroke="#d22" stroke-width="2.5"/>
+  <g font-size="12" font-weight="600" fill="#fff">
+    <text x="190" y="84">Pin 40 · VBUS (rot, Oberseite)</text><line x1="368" y1="80" x2="450.8" y2="56.9" stroke="#fff"/>
+    <text x="190" y="108">TP3 · D+ (grün)</text><line x1="290" y1="104" x2="452.4" y2="116.0" stroke="#fff"/>
+    <text x="190" y="135">TP1 · GND (schwarz)</text><line x1="318" y1="131" x2="426.0" y2="124.0" stroke="#fff"/>
+    <text x="190" y="162">TP2 · D− (weiss)</text><line x1="294" y1="158" x2="453.4" y2="135.0" stroke="#fff"/>
+  </g>
+  <text x="60" y="232" font-size="11" fill="#5b6670">Blick auf die Unterseite · ca. 2:1</text>
+  <text x="60" y="248" font-size="11" fill="#5b6670">rot gestrichelt = läuft über die Oberseite</text>
+  <text x="60" y="264" font-size="11" fill="#5b6670">grau = Stege, orange = Kabelbinder (Zugentlastung)</text>
+</svg>
+<figcaption>Skizze: Unterseite des Pico mit den Lötpunkten an der Micro-USB-Buchse und dem Weg der Adern</figcaption>
+</figure>
+
+
+<h2>3&nbsp; Schritt für Schritt</h2>
+<ol>
+  <li><b>Firmware aufspielen</b>: BOOTSEL gedrückt halten, Pico per Micro-USB an den PC, <code>dx8pico.uf2</code> auf das Laufwerk RP2350 kopieren. Danach kein PC mehr an der Micro-USB-Buchse, solange der DX8 angeschlossen ist.</li>
+  <li><b>Kabel kürzen</b>: USB-A-Stecker abschneiden. Die gewünschte Länge bis zum DX8 bleibt am C-Stecker (z. B. 20–30 cm).</li>
+  <li><b>Kabel zuerst durch das Gehäuse fädeln</b>: von aussen durch das runde Loch (Ø 3,6 mm) neben der USB-Öffnung. Nach dem Löten geht das nicht mehr.</li>
+  <li><b>Mantel abisolieren</b>: ca. 45 mm. Den Mantel nicht einschneiden, sonst werden die Adern verletzt. Schirmgeflecht und Folie zurückschieben, zusammendrehen und abschneiden (oder als Ader an TP1 führen).</li>
+  <li><b>Adern ablängen</b> nach der Tabelle (rot 42, grün 36, schwarz 32, weiss 30 mm), je <b>2 mm abisolieren</b>, verdrillen und verzinnen. Die weisse und grüne Ader möglichst verdrillt lassen.</li>
+  <li><b>Lötpunkte vorverzinnen</b>: etwas Flussmittel auf TP1, TP2, TP3, dann mit kurzem Kontakt (1–2 s) einen kleinen Zinnhügel aufbringen. Pin 40 von oben ebenfalls verzinnen.</li>
+  <li><b>Unterseite löten</b>: Ader flach auf den Punkt legen, mit der Spitze kurz erwärmen, bis das Zinn fliesst. Reihenfolge: schwarz → TP1, weiss → TP2, grün → TP3. Die Adern laufen flach unter der Platine Richtung Kabel (siehe Skizze), damit der Pico eben auf den Domen liegt.</li>
+  <li><b>Rote Ader</b> um die Platinenkante auf die <b>Oberseite</b> führen und an <b>Pin 40 (VBUS)</b> löten.</li>
+  <li><b>Sichtkontrolle</b> mit Lupe: keine Zinnbrücke zwischen TP2 und TP3 oder zur Buchse, keine abstehenden Litzenfäden.</li>
+  <li><b>Durchgang messen</b> (siehe Prüfliste unten).</li>
+  <li><b>Einbauen</b>: Pico mit der Buchse in die USB-Öffnung, auf die vier Dome legen und mit M2-Schrauben handfest anschrauben. Den Mantel zwischen die beiden Stege drücken, er soll ca. 1–2 mm über die Stege hinausragen. Kabelbinder um Stege und Mantel, festziehen, Rest abschneiden.</li>
+  <li><b>Deckel aufschnappen</b>: Deckel so aufsetzen, dass das LED-Loch über der LED liegt, und gleichmässig andrücken, bis beide Nasen einrasten. Öffnen an der Kerbe auf der Antennenseite.</li>
+</ol>
+
+<div class="cols">
+  <figure><img src="img/Kabel-unten.jpg"><figcaption>Adernführung unter der Platine (SolidWorks)</figcaption></figure>
+  <figure><img src="img/Kabel-oben.jpg"><figcaption>Eingebaut: rote Ader zu Pin 40, Mantel in der Zugentlastung</figcaption></figure>
+</div>
+
+<h2>4&nbsp; Prüfliste vor dem ersten Einschalten</h2>
+<table class="check">
+  <tr><th></th><th>Messung (Multimeter, Durchgang/Ohm, Kabel nirgends eingesteckt)</th><th>Erwartet</th></tr>
+  <tr><td>☐</td><td>Pin 40 ↔ TP1 (VBUS gegen GND)</td><td><b>kein Durchgang</b> (kein Kurzschluss)</td></tr>
+  <tr><td>☐</td><td>TP2 ↔ TP3 und beide gegen TP1</td><td>kein Durchgang</td></tr>
+  <tr><td>☐</td><td>C-Stecker VBUS-Kontakt ↔ Pin 40</td><td>Durchgang</td></tr>
+  <tr><td>☐</td><td>C-Stecker Gehäuse (Schirm/GND) ↔ TP1</td><td>Durchgang</td></tr>
+  <tr><td>☐</td><td>Ladekabel der Powerbank: D+ und D− nicht angeschlossen bzw. gekappt</td><td>ja</td></tr>
+</table>
+
+<h2>5&nbsp; Funktionstest</h2>
+<table>
+  <tr><th style="width:45%">Zustand</th><th>LED am Pico</th></tr>
+  <tr><td>Powerbank per Ladekabel an Micro-USB, DX8 nicht angeschlossen</td><td>aus</td></tr>
+  <tr><td>USB-C-Kabel am DX8 eingesteckt, DX8 eingeschaltet</td><td>leuchtet (DX8 erkannt)</td></tr>
+  <tr><td>ChargeDeck-App verbunden (Modus „Bluetooth-Brücke“, Passwort aus <code>secret.h</code>)</td><td>blinkt</td></tr>
+</table>
+<p>Bleibt die LED trotz eingestecktem DX8 aus: weisse und grüne Ader tauschen (TP2/TP3), Lötstellen kontrollieren, ein USB-A-auf-C-Kabel verwenden (nicht C-auf-C).</p>
+
+<div class="box"><b>Achtung:</b> Die angelöteten Adern hängen parallel an der Micro-USB-Buchse. Für ein <b>Firmware-Update</b> am PC muss das Kabel vom DX8 <b>abgezogen</b> sein. Und an der Buchse nur ein <b>Ladekabel ohne Datenleitungen</b> verwenden: Viele Powerbanks verbinden D+ und D− intern, das stört die Verbindung zum DX8.</div>
+<div class="box ok"><b>Powerbank:</b> Manche Powerbanks schalten bei kleinem Strom nach 30–60 s ab. Geht die LED nach kurzer Zeit aus und die App verliert die Verbindung, eine Powerbank mit „Low-Current“- bzw. „Always-on“-Modus verwenden.</div>
+
+</body>
+</html>

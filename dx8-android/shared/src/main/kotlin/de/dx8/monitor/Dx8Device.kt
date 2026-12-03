@@ -30,24 +30,27 @@ class Dx8Device(private val link: HidLink) {
 
     fun close() = link.close()
 
-    /** Verbunden ueber die WLAN-Bruecke (statt USB)? */
-    val viaBridge get() = link is TcpHidLink
+    /** Verbunden ueber eine Bruecke (WLAN oder Bluetooth) statt USB? */
+    val viaBridge get() = link is BridgeLink
+
+    /** "WLAN-Brücke" / "Bluetooth-Brücke"; null bei USB. */
+    val bridgeLabel get() = (link as? BridgeLink)?.label
 
     /**
-     * Schutz Eingangsbatterie auf der WLAN-Bruecke setzen (laeuft dort auch ohne App).
+     * Schutz Eingangsbatterie auf der Bruecke setzen (laeuft dort auch ohne App).
      * Liefert (an, Grenze in V) wie von der Bruecke bestaetigt; null bei USB.
      */
     fun setBridgeGuard(enabled: Boolean, limitV: Double): Pair<Boolean, Double>? = synchronized(lock) {
         if (!viaBridge) return null
         drain()
-        link.send(TcpHidLink.guardFrame(enabled, limitV))
+        link.send(BridgeLink.guardFrame(enabled, limitV))
         val buf = ByteArray(64)
         repeat(20) {
-            if (link.receive(buf, 1500) <= 0) throw Dx8Exception("WLAN-Brücke: keine Antwort auf Schutz-Einstellung")
+            if (link.receive(buf, 1500) <= 0) throw Dx8Exception("$bridgeLabel: keine Antwort auf Schutz-Einstellung")
             if ((buf[0].toInt() and 0xFF) == 0xFF && buf[1] == 'G'.code.toByte())
                 return Pair(buf[2].toInt() != 0, (u8(buf, 3) shl 8 or u8(buf, 4)) / 1000.0)
         }
-        throw Dx8Exception("WLAN-Brücke: Schutz-Einstellung nicht bestätigt")
+        throw Dx8Exception("$bridgeLabel: Schutz-Einstellung nicht bestätigt")
     }
 
     private fun send(frame: ByteArray) {

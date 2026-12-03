@@ -19,6 +19,23 @@ tasks.withType<KotlinCompile>().configureEach {
 // Demo-Daten (echte Programme und Systemwerte vom DX8) aus den Assets der Android-App mitnehmen
 sourceSets["main"].resources.srcDir(rootProject.file("app/src/main/assets"))
 
+// Bluetooth-Helfer (ChargeDeckBle.exe) mit dem C#-Compiler von .NET Framework bauen, der in Windows enthalten ist;
+// er landet als Ressource in der App und wird beim ersten Bluetooth-Verbinden ausgepackt (BleHelper.kt).
+val bleHelperDir = layout.buildDirectory.dir("bleHelper")
+val buildBleHelper by tasks.registering(Exec::class) {
+    val src = file("ble-helper/ChargeDeckBle.cs")
+    val fw = "C:/Windows/Microsoft.NET/Framework64/v4.0.30319"
+    val wm = "C:/Windows/System32/WinMetadata"
+    val out = bleHelperDir.get().file("ChargeDeckBle.exe").asFile
+    inputs.file(src)
+    outputs.file(out)
+    doFirst { out.parentFile.mkdirs() }
+    commandLine("$fw/csc.exe", "-nologo", "-optimize", "-out:${out.absolutePath}",
+        "-r:$fw/System.Runtime.dll", "-r:$fw/System.Threading.Tasks.dll", "-r:$fw/System.Runtime.InteropServices.WindowsRuntime.dll",
+        "-r:$wm/Windows.Devices.winmd", "-r:$wm/Windows.Foundation.winmd", "-r:$wm/Windows.Storage.winmd", src.absolutePath)
+}
+sourceSets["main"].resources.srcDir(files(bleHelperDir).builtBy(buildBleHelper))
+
 dependencies {
     implementation(project(":shared"))
     implementation(compose.desktop.currentOs)

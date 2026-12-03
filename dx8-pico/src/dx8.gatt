@@ -1,0 +1,8 @@
+PRIMARY_SERVICE, GAP_SERVICE
+CHARACTERISTIC, GAP_DEVICE_NAME, READ, "ChargeDeck-DX8"
+
+PRIMARY_SERVICE, GATT_SERVICE
+CHARACTERISTIC, GATT_DATABASE_HASH, READ,
+
+// Nordic-UART-Dienst: RX 6E400002 (App schreibt), TX 6E400003 (Benachrichtigung an die App)
+#import <nordic_spp_service.gatt>

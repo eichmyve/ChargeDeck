@@ -142,7 +142,7 @@ private fun TopBar(m: AppModel, t: AppTheme) {
                 BarButton(t, "Trennen") { m.disconnect() }
             }
             else -> {
-                BarButton(t, if (m.viaWifi) "Verbinden (WLAN)" else "Verbinden (USB)") { m.connect() }
+                BarButton(t, when (m.mode) { "wlan" -> "Verbinden (WLAN)"; "ble" -> "Verbinden (Bluetooth)"; else -> "Verbinden (USB)" }) { m.connect() }
                 BarButton(t, "Verbindung …") { showConn = true }
                 BarButton(t, "Demo") { m.startDemo() }
             }
@@ -565,18 +565,25 @@ private fun SourcePanel(m: AppModel, t: AppTheme) {
 
 @Composable
 private fun ConnectionDialog(m: AppModel, onClose: () -> Unit) {
-    var wifi by remember { mutableStateOf(m.viaWifi) }
+    var mode by remember { mutableStateOf(m.mode) }
     var host by remember { mutableStateOf(m.host) }
     var port by remember { mutableStateOf(m.port.toString()) }
     var token by remember { mutableStateOf(m.token) }
+    var bleToken by remember { mutableStateOf(m.bleToken) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Verbindung") },
         text = {
             Column(Modifier.width(420.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(!wifi, { wifi = false }); Text("USB (Lader direkt am PC)") }
-                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(wifi, { wifi = true }); Text("WLAN-Brücke (Raspberry Pi)") }
-                if (wifi) {
+                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "usb", { mode = "usb" }); Text("USB (Lader direkt am PC)") }
+                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "wlan", { mode = "wlan" }); Text("WLAN-Brücke (Raspberry Pi)") }
+                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "ble", { mode = "ble" }); Text("Bluetooth-Brücke (Pico 2 W)") }
+                if (mode == "ble") {
+                    OutlinedTextField(bleToken, { bleToken = it }, label = { Text("Passwort der Bluetooth-Brücke") }, singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    Text("Die App sucht den Pico „ChargeDeck-DX8“ in der Nähe. Der PC braucht Bluetooth.", fontSize = 12.sp)
+                }
+                if (mode == "wlan") {
                     OutlinedTextField(host, { host = it }, label = { Text("Adresse") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(port, { port = it.filter(Char::isDigit) }, label = { Text("Port") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(token, { token = it }, label = { Text("Passwort der Brücke") }, singleLine = true,
@@ -586,7 +593,7 @@ private fun ConnectionDialog(m: AppModel, onClose: () -> Unit) {
         },
         confirmButton = {
             Button(onClick = {
-                m.saveConnection(wifi, host, port.toIntOrNull() ?: de.dx8.monitor.TcpHidLink.DEFAULT_PORT, token)
+                m.saveConnection(mode, host, port.toIntOrNull() ?: de.dx8.monitor.TcpHidLink.DEFAULT_PORT, token, bleToken)
                 onClose(); m.connect()
             }) { Text("Speichern und verbinden") }
         },

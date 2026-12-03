@@ -38,6 +38,7 @@ class TcpHidLinkTest {
         while (true) { val b = inp.read(); if (b < 0 || b == '\n'.code) break; line.append(b.toChar()) }
         val parts = line.toString().split(" ")
         if (parts.getOrNull(2) == "voll") { out.write("ERR belegt\n".toByteArray()); return }    // Bruecke: zu viele Apps
+        if (parts.getOrNull(2) == "bt") { out.write("ERR BT kein ChargeDeck-DX8 gefunden\n".toByteArray(Charsets.UTF_8)); return }   // Windows-Helfer
         if (parts.size < 3 || parts[0] != "DX8BRIDGE" || parts[2] != token) { out.write("ERR Anmeldung\n".toByteArray()); return }
         out.write("OK 1\n".toByteArray())
         val f = ByteArray(64)
@@ -96,6 +97,20 @@ class TcpHidLinkTest {
     @Test fun bridgeFullHasOwnMessage() {
         try { device("voll"); throw AssertionError("keine Exception") }
         catch (e: Dx8Exception) { assertTrue(e.message!!, e.message!!.contains("zu viele Geräte")) }
+    }
+
+    @Test fun bluetoothHelperErrorShownWithLabel() {
+        try { TcpHidLink("127.0.0.1", server.localPort, "bt", label = "Bluetooth-Brücke"); throw AssertionError("keine Exception") }
+        catch (e: Dx8Exception) { assertEquals("Bluetooth-Brücke: kein ChargeDeck-DX8 gefunden", e.message) }
+    }
+
+    @Test fun closeRunsHook() {
+        var closed = 0
+        val d = Dx8Device(TcpHidLink("127.0.0.1", server.localPort, token, label = "Bluetooth-Brücke", onClose = { closed++ }))
+        assertTrue(d.viaBridge)
+        assertEquals("Bluetooth-Brücke", d.bridgeLabel)
+        d.close()
+        assertEquals(1, closed)
     }
 
     @Test fun unreachableBridge() {
