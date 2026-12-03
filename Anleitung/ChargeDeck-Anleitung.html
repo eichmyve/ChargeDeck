@@ -41,13 +41,13 @@
 <body>
 
 <h1>ChargeDeck</h1>
-<div class="sub">Android-App zum Überwachen und Steuern des Junsi iCharger DX8 · Anleitung · Version 1.1 · Stand 30.11.2026</div>
+<div class="sub">Android-App zum Überwachen und Steuern des Junsi iCharger DX8 · Anleitung · Version 1.2 · Stand 03.12.2026</div>
 <div class="box" style="margin-top:0"><b>▶ Video zur App:</b> <a href="https://www.youtube.com/watch?v=8Y7Lox-d6ms" style="color:var(--accent)">https://www.youtube.com/watch?v=8Y7Lox-d6ms</a></div>
 
 <div class="box bad">
   <h3>Haftungsausschluss – bitte vor der Benutzung lesen</h3>
   <p>ChargeDeck ist ein privat entwickeltes, <b>inoffizielles</b> Hilfsprogramm. Es steht in keiner Verbindung zu Junsi oder zu Händlern des iCharger und wird von diesen weder geprüft noch unterstützt.</p>
-  <p><b>Die Benutzung der App, dieser Anleitung, der WLAN-Brücke und aller weiteren Bestandteile erfolgt vollständig auf eigene Gefahr.</b> Es wird keine Gewähr übernommen für Richtigkeit, Vollständigkeit, Verfügbarkeit oder Funktion – weder für angezeigte Messwerte noch für Schutz- und Warnfunktionen, Programme, Einstellungen oder Befehle an das Ladegerät.</p>
+  <p><b>Die Benutzung der App, dieser Anleitung, der WLAN- und der Bluetooth-Brücke und aller weiteren Bestandteile erfolgt vollständig auf eigene Gefahr.</b> Es wird keine Gewähr übernommen für Richtigkeit, Vollständigkeit, Verfügbarkeit oder Funktion – weder für angezeigte Messwerte noch für Schutz- und Warnfunktionen, Programme, Einstellungen oder Befehle an das Ladegerät.</p>
   <p>Jede Haftung für Schäden aller Art ist – soweit gesetzlich zulässig – ausgeschlossen. Das gilt insbesondere für Schäden an Akkus, Ladegerät, Netzteil oder Eingangsbatterie, Tablet und sonstigen Geräten, für Brand-, Sach- und Personenschäden, für Datenverlust sowie für Folgeschäden.</p>
   <ul>
     <li>Das Laden und Entladen von Lithium-Akkus birgt Brand- und Explosionsgefahr. <b>Nie unbeaufsichtigt laden</b>, feuerfeste Unterlage verwenden und die Angaben der Akku- und Laderhersteller beachten.</li>
@@ -72,7 +72,7 @@
 <p>Es gibt zwei Ausführungen der App:</p>
 <table>
   <tr><th>Datei</th><th>Ausführung</th></tr>
-  <tr><td><b>ChargeDeck-Testversion-bis-2027-01-24.apk</b></td><td>Testversion, gültig bis <b>24.01.2027, 12:00 Uhr</b>. Danach sind Start sowie Programme anlegen und ändern gesperrt (siehe Abschnitt 9).</td></tr>
+  <tr><td><b>ChargeDeck-1.2-Testversion-bis-2027-01-24.apk</b></td><td>Testversion, gültig bis <b>24.01.2027, 12:00 Uhr</b>. Danach sind Start sowie Programme anlegen und ändern gesperrt (siehe Abschnitt 10).</td></tr>
   <tr><td><b>ChargeDeck.apk</b></td><td>Vollversion ohne Ablaufdatum.</td></tr>
 </table>
 <ol>
@@ -81,7 +81,7 @@
   <li>„Installieren“ antippen. Beide Ausführungen ersetzen sich gegenseitig; Einstellungen bleiben erhalten.</li>
   <li>Lader per OTG-Kabel anstecken. Android fragt, ob <b>ChargeDeck</b> auf das USB-Gerät zugreifen darf – mit „OK“ bestätigen (am besten „immer für dieses Gerät“).</li>
 </ol>
-<p class="small"><b>Windows:</b> Für den PC gibt es dieselben Funktionen als Windows-App (<b>ChargeDeck-Windows-Testversion-bis-2027-01-24.msi</b>). Vor dem Installieren einer neuen Version die alte unter „Apps“ deinstallieren. Es kann immer nur ein Programm gleichzeitig mit dem Lader sprechen.</p>
+<p class="small"><b>Windows:</b> Für den PC gibt es dieselben Funktionen als Windows-App (<b>ChargeDeck-Windows-1.2-Testversion-bis-2027-01-24.msi</b>). Ab Version 1.2 ersetzt der Installer die installierte Version. Es kann immer nur ein Programm gleichzeitig mit dem Lader sprechen.</p>
 <p class="small">Die App startet beim Anstecken des Laders automatisch, liest die Ladeprogramme und zeigt „Verbunden: DX8 …“. Erst danach erscheinen die Start-Knöpfe.</p>
 
 <h2 class="page">2 · Hauptansicht</h2>
@@ -211,8 +211,8 @@
   <figure><img src="bilder/06-einstellungen.png" style="height:120mm"><figcaption>Einstellungen (Zahnrad)</figcaption></figure>
   <div class="txt">
     <ul>
-      <li><b>Schutz Eingangsbatterie</b> – beim regenerativen Entladen in einen Akku sendet die App STOP an jeden laufenden Kanal, sobald die Eingangsspannung die Grenze erreicht (z. B. 6S-LiPo: 25,2 V). Zusätzliche Sicherung; wirkt nur bei verbundener App und nicht während einer offenen Rückfrage.</li>
-      <li><b>Verbindung</b> – USB direkt am Tablet oder über die optionale WLAN-Brücke (Raspberry Pi).</li>
+      <li><b>Schutz Eingangsbatterie</b> – beim regenerativen Entladen in einen Akku sendet die App STOP an jeden laufenden Kanal, sobald die Eingangsspannung die Grenze erreicht (z. B. 6S-LiPo: 25,2 V). Zusätzliche Sicherung; wirkt nur bei verbundener App und nicht während einer offenen Rückfrage. Bei einer <b>Brücke</b> (WLAN oder Bluetooth) überträgt die App Grenze und Ein/Aus an die Brücke; dort wirkt der Schutz auch <b>ohne verbundene App</b>.</li>
+      <li><b>Verbindung</b> – USB direkt am Tablet, über die optionale WLAN-Brücke (Raspberry Pi) oder die Bluetooth-Brücke (Raspberry Pi Pico 2 W, Abschnitt 8).</li>
       <li><b>Design</b> – Dunkel oder Hell.</li>
       <li><b>Ladeprogramme</b> – Liste, Assistent, neu vom Lader lesen.</li>
       <li><b>Eingangsquellen</b> – Unterspannung, max. Strom, Leistung und Rückspeisung der vier Quellen.</li>
@@ -222,14 +222,77 @@
   </div>
 </div>
 
-<h2>8 · Überwachung im Hintergrund und Meldungen</h2>
+<h2 class="page">8 · Bluetooth-Brücke (Raspberry Pi Pico 2 W)</h2>
+<p>Die Bluetooth-Brücke verbindet den DX8 ohne Kabel und ohne WLAN mit der App. Ein Raspberry Pi Pico 2 W steckt per USB am Lader und reicht die Daten per Bluetooth LE an das Tablet oder den PC weiter. Er ist etwa 1 Sekunde nach dem Einschalten bereit.</p>
+<p style="text-align:center;font-family:Consolas,monospace;font-size:10pt">DX8 ──USB── Pico 2 W (Gehäuse, Powerbank) ── Bluetooth ── ChargeDeck</p>
+
+<h3>Aufbau</h3>
+<ul>
+  <li>Teile: Raspberry Pi Pico 2 W, USB-A-auf-USB-C-Kabel (das C-Ende geht zum DX8), Powerbank mit <b>Micro-USB-Ladekabel ohne Datenleitungen</b>, gedrucktes Gehäuse mit Schnappdeckel.</li>
+  <li>Das USB-C-Kabel wird direkt an den Pico gelötet (VBUS, GND, D−, D+). Schritt für Schritt mit Skizze, Aderlängen und Prüfliste: <b>Bluetooth-Bruecke-Loetanleitung.pdf</b>.</li>
+  <li>Firmware, Gehäuse (STL-Dateien) und Lötanleitung liegen im GitHub-Projekt im Ordner <b>dx8-pico</b>.</li>
+</ul>
+
+<h3>Firmware bauen</h3>
+<p>Die Firmware gibt es nicht als fertige Datei, weil jede Brücke ihr <b>eigenes Passwort</b> bekommt. Sie wird einmal am PC gebaut:</p>
+<ol>
+  <li>Installieren: Arm GNU Toolchain (arm-none-eabi), CMake, Ninja, Python 3, das pico-sdk 2.x mit den Untermodulen tinyusb, btstack und cyw43-driver sowie die Programme <b>pioasm</b> und <b>picotool</b> (pico-sdk-tools).</li>
+  <li>Im Ordner <b>dx8-pico</b>:<br>
+    <span style="font-family:Consolas,monospace;font-size:9pt">cmake -S . -B build -G Ninja -DPICO_SDK_PATH=&lt;pico-sdk&gt; -Dpioasm_DIR=&lt;tools&gt;/pioasm -Dpicotool_DIR=&lt;picotool&gt;<br>cmake --build build</span></li>
+  <li>Ergebnis: <b>build/dx8pico.uf2</b>.</li>
+</ol>
+
+<h3>Passwort</h3>
+<ul>
+  <li>Beim <b>ersten Bauen</b> erzeugt CMake ein zufälliges Passwort mit 12 Zeichen und schreibt es in die Datei <b>dx8-pico/src/secret.h</b>, z. B.<br>
+    <span style="font-family:Consolas,monospace;font-size:9pt">#define DX8_TOKEN "Ab3dEf7hJk9m"</span></li>
+  <li>Dieses Passwort steckt in der Firmware und muss in der App eingetragen werden. Gross- und Kleinschreibung beachten. Es ist ein anderes als das der WLAN-Brücke.</li>
+  <li><b>Passwort ändern:</b> in <b>secret.h</b> den Text zwischen den Anführungszeichen ersetzen (nur Buchstaben und Ziffern) oder die Datei löschen, dann wird beim nächsten Bauen ein neues erzeugt. Danach neu bauen, die Firmware neu aufspielen und das neue Passwort in allen Apps eintragen.</li>
+  <li>Die Datei <b>secret.h</b> und die fertige <b>dx8pico.uf2</b> nicht weitergeben oder veröffentlichen – beide enthalten das Passwort.</li>
+</ul>
+
+<h3>Firmware aufspielen</h3>
+<ol>
+  <li><b>USB-Kabel vom DX8 abziehen</b> und die Powerbank abstecken.</li>
+  <li>Die Taste <b>BOOTSEL</b> am Pico gedrückt halten und den Pico per Micro-USB-Datenkabel am PC anstecken. Taste loslassen.</li>
+  <li>Am PC erscheint ein Laufwerk <b>RP2350</b>. Die Datei <b>dx8pico.uf2</b> darauf ziehen. Der Pico startet von selbst neu, das Laufwerk verschwindet.</li>
+  <li>Vom PC abziehen, Powerbank mit dem Ladekabel anstecken und das Kabel wieder in den DX8 stecken.</li>
+</ol>
+<p class="small">Beim Aufspielen nie gleichzeitig PC und DX8 anschliessen: Die angelöteten Leitungen hängen parallel an der Micro-USB-Buchse.</p>
+
+<h3>Verbinden</h3>
+<ul>
+  <li><b>Android:</b> Zahnrad → Verbindung → „Über Bluetooth-Brücke (Pico 2 W)“, Passwort eintragen, speichern, <b>VERBINDEN</b>. Beim ersten Mal fragt Android nach der Berechtigung <b>„Geräte in der Nähe“</b> – erlauben.</li>
+  <li><b>Windows:</b> „Verbindung …“ → „Bluetooth-Brücke (Pico 2 W)“, Passwort eintragen, „Speichern und verbinden“. Der PC braucht Bluetooth; die App startet dafür den mitgelieferten Helfer <b>ChargeDeckBle.exe</b>.</li>
+  <li>Die App sucht den Pico unter dem Namen <b>ChargeDeck-DX8</b> und zeigt danach „Verbunden über Bluetooth-Brücke“. Ein Koppeln in den Bluetooth-Einstellungen ist nicht nötig.</li>
+  <li>Es kann immer nur <b>eine</b> App gleichzeitig verbunden sein. Für das Tablet zuerst die Windows-App trennen und umgekehrt.</li>
+</ul>
+
+<table>
+  <tr><th>LED am Pico</th><th>Bedeutung</th></tr>
+  <tr><td>aus</td><td>kein DX8 erkannt (Kabel, DX8 aus, oder keine Stromversorgung)</td></tr>
+  <tr><td>leuchtet</td><td>DX8 erkannt, keine App verbunden</td></tr>
+  <tr><td>blinkt</td><td>App verbunden und angemeldet</td></tr>
+</table>
+
+<div class="box warn">
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li><b>Verbindungsabbruch:</b> Ein laufendes Programm läuft weiter. Die App verbindet sich wieder und zeigt den aktuellen Stand.</li>
+    <li><b>Schutz Eingangsbatterie</b> läuft auf dem Pico selbst und prüft jede Sekunde die Eingangsspannung, auch ohne App. Grenze und Ein/Aus überträgt die Android-App bei jedem Verbinden (Protokoll: „Bluetooth-Brücke: Schutz an, Grenze 25.20 V“); ohne Einstellung gilt: an, 25,2 V.</li>
+    <li>Nach einem STOP durch den Schutz steht der Kanal auf <b>Halten</b> (kein Strom). Mit <b>Stopp</b> beenden oder am Ladegerät entscheiden.</li>
+    <li>Schaltet die Powerbank bei kleinem Strom nach 30–60 s ab, geht die LED aus und die App verliert die Verbindung: eine Powerbank mit „Low-Current“- bzw. „Always-on“-Modus verwenden.</li>
+  </ul>
+</div>
+
+<h2 class="page">9 · Überwachung im Hintergrund und Meldungen</h2>
 <ul>
   <li>Solange der Lader verbunden ist, läuft die Überwachung auch bei ausgeschaltetem Bildschirm weiter (dauerhafte Benachrichtigung „ChargeDeck überwacht“).</li>
   <li>Bei <b>Fertig, Fehler, Rückfrage</b> und <b>STOP durch den Schutz</b> erscheint eine Meldung mit Ton. Die Lautstärke folgt der <b>Medienlautstärke</b> (Lautstärketasten).</li>
   <li>Reisst die Verbindung ab, versucht die App bis zu 2 Minuten lang, sich neu zu verbinden.</li>
 </ul>
 
-<h2>9 · Testversion</h2>
+<h2>10 · Testversion</h2>
 <ul>
   <li>Oben steht „Testversion – gültig bis 24.01.2027 12:00“, in den letzten drei Tagen orange mit Restzeit.</li>
   <li>Nach Ablauf sind <b>Start</b> sowie <b>Programme anlegen und ändern</b> gesperrt. <b>Stopp, Halten, Weiter</b>, Überwachung, Meldungen und Schutz funktionieren weiter.</li>
@@ -237,7 +300,7 @@
   <li>Die Vollversion <b>ChargeDeck.apk</b> hat kein Ablaufdatum.</li>
 </ul>
 
-<h2 class="page">10 · Fehlermeldungen des Laders</h2>
+<h2 class="page">11 · Fehlermeldungen des Laders</h2>
 <table>
   <tr><th>Code</th><th>Anzeige in der App</th><th>Was tun</th></tr>
   <tr><td>1305</td><td>Verbindungsfehler (beim Start: „Kanal x: Verbindungsfehler (Fehler 1305)“)</td><td>Akku richtig angesteckt? Lader-Display zur Hauptanzeige, dann erneut starten.</td></tr>
@@ -249,7 +312,7 @@
   <tr><td>andere</td><td>„FEHLER“ und „Fehler xxxx – unbekannt“</td><td>Meldung am Lader-Display lesen.</td></tr>
 </table>
 
-<h2>11 · Fehlerbehebung</h2>
+<h2>12 · Fehlerbehebung</h2>
 <table>
   <tr><th>Problem</th><th>Lösung</th></tr>
   <tr><td>App findet den Lader nicht</td><td>OTG-Kabel richtig herum (Host-Ende am Tablet) bzw. OTG-Adapter + Datenkabel verwenden; am DX8 USB PD = AUS; USB-Zugriff für ChargeDeck erlauben; Kabel ab- und wieder anstecken.</td></tr>
@@ -258,6 +321,9 @@
   <tr><td>Start-Knopf gedimmt</td><td>Kein Akku erkannt (ohne Akku sind nur Power-Programme startbar), ein Programm wird gerade gespeichert oder die Testversion ist abgelaufen.</td></tr>
   <tr><td>„Weiter“ geht nicht</td><td>Der Kanal wurde am Ladegerät gestartet – am Ladegerät fortsetzen.</td></tr>
   <tr><td>Kein Zugriff, obwohl verbunden</td><td>Andere Programme, die den Lader per USB nutzen (z. B. am PC), schliessen. Es kann immer nur ein Programm gleichzeitig mit dem Lader sprechen.</td></tr>
+  <tr><td>Bluetooth-Brücke: „Anmeldung abgelehnt (Passwort?)“</td><td>Passwort aus <b>secret.h</b> genau so eintragen, wie es beim Bauen der aufgespielten Firmware erzeugt wurde (Gross-/Kleinschreibung).</td></tr>
+  <tr><td>Bluetooth-Brücke wird nicht gefunden</td><td>LED am Pico prüfen; Bluetooth am Tablet/PC einschalten; unter Android „Geräte in der Nähe“ erlauben; eine andere App (z. B. am PC) trennen – solange eine App verbunden ist, ist der Pico für andere unsichtbar.</td></tr>
+  <tr><td>Bluetooth-Brücke: LED bleibt aus</td><td>Powerbank eingeschaltet? Ladekabel <b>ohne Datenleitungen</b> verwenden; Lötstellen prüfen, ggf. weisse und grüne Ader (D−/D+) tauschen; USB-A-auf-C-Kabel verwenden, kein C-auf-C.</td></tr>
   <tr><td>Meldungen ohne Ton</td><td>Medienlautstärke am Tablet erhöhen; Benachrichtigungen für ChargeDeck erlauben.</td></tr>
 </table>
 

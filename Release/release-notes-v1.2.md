@@ -3,7 +3,7 @@ ChargeDeck für den Junsi iCharger DX8 (USB-HID / Modbus): Android und Windows.
 **Dateien**
 - `ChargeDeck-1.2-Testversion-bis-2027-01-24.apk`: Android-Testversion
 - `ChargeDeck-Windows-1.2-Testversion-bis-2027-01-24.msi`: Windows-Installer, Testversion
-- `ChargeDeck-Anleitung.pdf`: Bedienungsanleitung (Stand 1.1, ohne Bluetooth-Brücke)
+- `ChargeDeck-Anleitung.pdf`: Bedienungsanleitung, Stand 1.2, mit Kapitel 8 „Bluetooth-Brücke“ (Aufbau, Firmware bauen und aufspielen, Passwort, Verbinden)
 - `Bluetooth-Bruecke-Loetanleitung.pdf`: Aufbau der Bluetooth-Brücke mit dem Raspberry Pi Pico 2 W
 
 Beide Testversionen laufen bis 24.01.2027 12:00. Danach sind Start sowie Programme anlegen und ändern gesperrt; Stopp, Halten, Weiter und die Anzeige funktionieren weiter. Mit Firmware V1.19 getestet.
