@@ -56,7 +56,7 @@ compose.desktop {
             // Java-Module der mitgelieferten Laufzeit (Einstellungen, Firmware-Pruefung ueber HTTP)
             modules("java.prefs", "java.net.http", "jdk.crypto.ec", "java.instrument", "jdk.unsupported")
             packageName = "ChargeDeck"
-            packageVersion = "1.0.0"
+            packageVersion = "1.2.0"
             description = "ChargeDeck für den Junsi iCharger DX8"
             vendor = "ChargeDeck"
             windows {

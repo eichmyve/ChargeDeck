@@ -11,8 +11,8 @@ android {
         applicationId = "de.dx8.monitor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.2"
         // Testversion mit Ablaufdatum (Trial.kt) – ohne: gradle -Ptrial=false assembleDebug
         buildConfigField("boolean", "TRIAL", (project.findProperty("trial") ?: "true").toString())
     }
