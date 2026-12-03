@@ -37,7 +37,8 @@ class AppModel {
 
     // ---------------------------------------------------------------- Einstellungen
     /** Verbindungsart: "usb", "wlan" (WLAN-Bruecke, Raspberry Pi) oder "ble" (Bluetooth-Bruecke, Pico 2 W). */
-    var mode by mutableStateOf(prefs.get("mode", if (prefs.getBoolean("viaWifi", false)) "wlan" else "usb"))
+    var mode by mutableStateOf(prefs.get("mode", if (prefs.getBoolean("viaWifi", false)) "wlan" else "usb")
+        .let { if (it == "wlan" && !de.dx8.monitor.WIFI_BRIDGE_ENABLED) "usb" else it })
     var host by mutableStateOf(prefs.get("host", "dx8bridge.local"))
     var port by mutableStateOf(prefs.getInt("port", TcpHidLink.DEFAULT_PORT))
     var token by mutableStateOf(prefs.get("token", ""))

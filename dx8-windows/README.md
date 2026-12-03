@@ -1,11 +1,11 @@
 # ChargeDeck für Windows
 
 Desktop-Version von ChargeDeck (Compose for Desktop). Die Logik kommt unverändert aus `dx8-android/shared`:
-Modbus-HID, Kanallogik mit allen Sperren, Programme, Systemwerte, Firmware-Prüfung, WLAN-Brücke.
+Modbus-HID, Kanallogik mit allen Sperren, Programme, Systemwerte, Firmware-Prüfung, Brücken-Verbindung.
 Das Gradle-Projekt ist `dx8-android`; dieses Modul heißt dort `:desktop`.
 
 ## Stand (Version 1)
-- Verbindung über USB (hidapi über hid4java) oder über die WLAN-Brücke (Raspberry Pi)
+- Verbindung über USB (hidapi über hid4java) oder über die Bluetooth-Brücke (Raspberry Pi Pico 2 W)
 - Live-Anzeige beider Kanäle: Status, Spannung, Strom, Kapazität, Leistung, Laufzeit, Zellen, Innenwiderstand, Verlauf
 - Start (Programm und Betriebsart), Halten, Weiter, Stopp, Rückfragen Ja/Nein; dieselben Abläufe wie die App (`ChargerControl`)
 - Akku-zu-Akku-Sperre, Warnung „Anzeige stimmt nicht“ und Windows-Benachrichtigungen bei Ereignissen

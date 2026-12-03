@@ -6,6 +6,12 @@ package de.dx8.monitor
  * Steuer-Frames [0xFF, ...] gehen nur an die Bruecke (z. B. Schutzgrenze).
  * [label] erscheint in Meldungen ("WLAN-Brücke", "Bluetooth-Brücke").
  */
+/**
+ * WLAN-Bruecke (Raspberry Pi) in den Apps anbieten? Zurzeit ausgeblendet: nur USB und Bluetooth-Bruecke.
+ * Der Code (TcpHidLink, dx8-bridge) bleibt erhalten; zum Wiedereinschalten auf true setzen.
+ */
+const val WIFI_BRIDGE_ENABLED = false
+
 abstract class BridgeLink(val label: String) : HidLink {
     /** Teilweise empfangener Frame (der Strom liefert in beliebigen Stuecken). */
     private val pending = ByteArray(64)

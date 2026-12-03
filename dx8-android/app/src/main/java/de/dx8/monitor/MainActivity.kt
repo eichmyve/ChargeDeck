@@ -2457,7 +2457,7 @@ class MainActivity : Activity() {
         guardOn = prefs.getBoolean("guardOn", true)
         uinLimit = prefs.getFloat("uinLimit", 25.2f).toDouble()
         Ui.t = AppTheme.byId(prefs.getString("design", null))
-        connMode = prefs.getString("connMode", "usb").takeIf { it == "wlan" || it == "ble" } ?: "usb"
+        connMode = prefs.getString("connMode", "usb").takeIf { (it == "wlan" && WIFI_BRIDGE_ENABLED) || it == "ble" } ?: "usb"
         bridgeHost = prefs.getString("bridgeHost", "dx8bridge.local") ?: "dx8bridge.local"
         bridgePort = prefs.getInt("bridgePort", TcpHidLink.DEFAULT_PORT)
         bridgeToken = prefs.getString("bridgeToken", "") ?: ""
@@ -2598,7 +2598,7 @@ class MainActivity : Activity() {
         val rbUsb = android.widget.RadioButton(this).apply { text = "USB direkt am Tablet"; id = View.generateViewId() }
         val rbWifi = android.widget.RadioButton(this).apply { text = "Über WLAN-Brücke (Raspberry Pi)"; id = View.generateViewId() }
         val rbBle = android.widget.RadioButton(this).apply { text = "Über Bluetooth-Brücke (Pico 2 W)"; id = View.generateViewId() }
-        rgConn.addView(rbUsb); rgConn.addView(rbWifi); rgConn.addView(rbBle)
+        rgConn.addView(rbUsb); if (WIFI_BRIDGE_ENABLED) rgConn.addView(rbWifi); rgConn.addView(rbBle)
         rgConn.check(when (connMode) { "wlan" -> rbWifi.id; "ble" -> rbBle.id; else -> rbUsb.id })
         box.addView(rgConn)
         val wifiBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, 0, 0) }

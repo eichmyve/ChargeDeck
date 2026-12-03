@@ -1,15 +1,14 @@
 # ChargeDeck Bluetooth-Brücke (Raspberry Pi Pico 2 W)
 
 Der Pico steckt per USB am iCharger DX8 und reicht die Daten per Bluetooth LE an ChargeDeck weiter
-(Android und Windows). Er macht dasselbe wie die WLAN-Brücke auf dem Raspberry Pi, braucht aber kein WLAN,
-keine SD-Karte und ist nach etwa 1 Sekunde bereit.
+(Android und Windows). Er ist nach etwa 1 Sekunde bereit.
 
 ```
 DX8 ──USB── Pico 2 W ── Bluetooth LE (Nordic-UART-Dienst) ── ChargeDeck
 ```
 
 - Gerätename: **ChargeDeck-DX8**
-- Anmeldung mit Passwort, wie bei der WLAN-Brücke. Das Passwort steht in `src/secret.h`. Die Datei wird beim
+- Anmeldung mit Passwort. Das Passwort steht in `src/secret.h`. Die Datei wird beim
   ersten Bauen zufällig erzeugt und ist nicht im Repository.
 - **Schutz Eingangsbatterie** läuft auf dem Pico: Jede Sekunde prüft er die Eingangsspannung und stoppt laufende
   Kanäle bei Erreichen der Grenze, auch ohne verbundene App. Grenze und Ein/Aus kommen aus der App und bleiben im

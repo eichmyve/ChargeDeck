@@ -576,7 +576,8 @@ private fun ConnectionDialog(m: AppModel, onClose: () -> Unit) {
         text = {
             Column(Modifier.width(420.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "usb", { mode = "usb" }); Text("USB (Lader direkt am PC)") }
-                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "wlan", { mode = "wlan" }); Text("WLAN-Brücke (Raspberry Pi)") }
+                if (de.dx8.monitor.WIFI_BRIDGE_ENABLED)
+                    Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "wlan", { mode = "wlan" }); Text("WLAN-Brücke (Raspberry Pi)") }
                 Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == "ble", { mode = "ble" }); Text("Bluetooth-Brücke (Pico 2 W)") }
                 if (mode == "ble") {
                     OutlinedTextField(bleToken, { bleToken = it }, label = { Text("Passwort der Bluetooth-Brücke") }, singleLine = true,

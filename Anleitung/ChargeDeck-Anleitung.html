@@ -47,7 +47,7 @@
 <div class="box bad">
   <h3>Haftungsausschluss – bitte vor der Benutzung lesen</h3>
   <p>ChargeDeck ist ein privat entwickeltes, <b>inoffizielles</b> Hilfsprogramm. Es steht in keiner Verbindung zu Junsi oder zu Händlern des iCharger und wird von diesen weder geprüft noch unterstützt.</p>
-  <p><b>Die Benutzung der App, dieser Anleitung, der WLAN- und der Bluetooth-Brücke und aller weiteren Bestandteile erfolgt vollständig auf eigene Gefahr.</b> Es wird keine Gewähr übernommen für Richtigkeit, Vollständigkeit, Verfügbarkeit oder Funktion – weder für angezeigte Messwerte noch für Schutz- und Warnfunktionen, Programme, Einstellungen oder Befehle an das Ladegerät.</p>
+  <p><b>Die Benutzung der App, dieser Anleitung, der Bluetooth-Brücke und aller weiteren Bestandteile erfolgt vollständig auf eigene Gefahr.</b> Es wird keine Gewähr übernommen für Richtigkeit, Vollständigkeit, Verfügbarkeit oder Funktion – weder für angezeigte Messwerte noch für Schutz- und Warnfunktionen, Programme, Einstellungen oder Befehle an das Ladegerät.</p>
   <p>Jede Haftung für Schäden aller Art ist – soweit gesetzlich zulässig – ausgeschlossen. Das gilt insbesondere für Schäden an Akkus, Ladegerät, Netzteil oder Eingangsbatterie, Tablet und sonstigen Geräten, für Brand-, Sach- und Personenschäden, für Datenverlust sowie für Folgeschäden.</p>
   <ul>
     <li>Das Laden und Entladen von Lithium-Akkus birgt Brand- und Explosionsgefahr. <b>Nie unbeaufsichtigt laden</b>, feuerfeste Unterlage verwenden und die Angaben der Akku- und Laderhersteller beachten.</li>
@@ -211,8 +211,8 @@
   <figure><img src="bilder/06-einstellungen.png" style="height:120mm"><figcaption>Einstellungen (Zahnrad)</figcaption></figure>
   <div class="txt">
     <ul>
-      <li><b>Schutz Eingangsbatterie</b> – beim regenerativen Entladen in einen Akku sendet die App STOP an jeden laufenden Kanal, sobald die Eingangsspannung die Grenze erreicht (z. B. 6S-LiPo: 25,2 V). Zusätzliche Sicherung; wirkt nur bei verbundener App und nicht während einer offenen Rückfrage. Bei einer <b>Brücke</b> (WLAN oder Bluetooth) überträgt die App Grenze und Ein/Aus an die Brücke; dort wirkt der Schutz auch <b>ohne verbundene App</b>.</li>
-      <li><b>Verbindung</b> – USB direkt am Tablet, über die optionale WLAN-Brücke (Raspberry Pi) oder die Bluetooth-Brücke (Raspberry Pi Pico 2 W, Abschnitt 8).</li>
+      <li><b>Schutz Eingangsbatterie</b> – beim regenerativen Entladen in einen Akku sendet die App STOP an jeden laufenden Kanal, sobald die Eingangsspannung die Grenze erreicht (z. B. 6S-LiPo: 25,2 V). Zusätzliche Sicherung; wirkt nur bei verbundener App und nicht während einer offenen Rückfrage. Bei der <b>Bluetooth-Brücke</b> überträgt die App Grenze und Ein/Aus an die Brücke; dort wirkt der Schutz auch <b>ohne verbundene App</b>.</li>
+      <li><b>Verbindung</b> – USB direkt am Tablet oder über die optionale Bluetooth-Brücke (Raspberry Pi Pico 2 W, Abschnitt 8).</li>
       <li><b>Design</b> – Dunkel oder Hell.</li>
       <li><b>Ladeprogramme</b> – Liste, Assistent, neu vom Lader lesen.</li>
       <li><b>Eingangsquellen</b> – Unterspannung, max. Strom, Leistung und Rückspeisung der vier Quellen.</li>
@@ -223,7 +223,7 @@
 </div>
 
 <h2 class="page">8 · Bluetooth-Brücke (Raspberry Pi Pico 2 W)</h2>
-<p>Die Bluetooth-Brücke verbindet den DX8 ohne Kabel und ohne WLAN mit der App. Ein Raspberry Pi Pico 2 W steckt per USB am Lader und reicht die Daten per Bluetooth LE an das Tablet oder den PC weiter. Er ist etwa 1 Sekunde nach dem Einschalten bereit.</p>
+<p>Die Bluetooth-Brücke verbindet den DX8 ohne Kabel mit der App. Ein Raspberry Pi Pico 2 W steckt per USB am Lader und reicht die Daten per Bluetooth LE an das Tablet oder den PC weiter. Er ist etwa 1 Sekunde nach dem Einschalten bereit.</p>
 <p style="text-align:center;font-family:Consolas,monospace;font-size:10pt">DX8 ──USB── Pico 2 W (Gehäuse, Powerbank) ── Bluetooth ── ChargeDeck</p>
 
 <h3>Aufbau</h3>
@@ -246,7 +246,7 @@
 <ul>
   <li>Beim <b>ersten Bauen</b> erzeugt CMake ein zufälliges Passwort mit 12 Zeichen und schreibt es in die Datei <b>dx8-pico/src/secret.h</b>, z. B.<br>
     <span style="font-family:Consolas,monospace;font-size:9pt">#define DX8_TOKEN "Ab3dEf7hJk9m"</span></li>
-  <li>Dieses Passwort steckt in der Firmware und muss in der App eingetragen werden. Gross- und Kleinschreibung beachten. Es ist ein anderes als das der WLAN-Brücke.</li>
+  <li>Dieses Passwort steckt in der Firmware und muss in der App eingetragen werden. Gross- und Kleinschreibung beachten.</li>
   <li><b>Passwort ändern:</b> in <b>secret.h</b> den Text zwischen den Anführungszeichen ersetzen (nur Buchstaben und Ziffern) oder die Datei löschen, dann wird beim nächsten Bauen ein neues erzeugt. Danach neu bauen, die Firmware neu aufspielen und das neue Passwort in allen Apps eintragen.</li>
   <li>Die Datei <b>secret.h</b> und die fertige <b>dx8pico.uf2</b> nicht weitergeben oder veröffentlichen – beide enthalten das Passwort.</li>
 </ul>
