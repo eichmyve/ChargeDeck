@@ -166,7 +166,6 @@ class MainActivity : Activity() {
                 // "Warten" (wartet auf Partner-Kanal) blinkt wie die Kanalnummer am Lader
                 tvState[k]?.alpha = if (ChannelLogic.blinkOn(last[k], now)) 1f else 0.2f
             }
-            trialTick()
             ui.postDelayed(this, 250)
         }
     }
@@ -853,7 +852,6 @@ class MainActivity : Activity() {
 
     /** Start: Programmauswahl -> Betriebsart -> Start. */
     private fun onStartPressed(k: Int) {
-        if (trialBlocked()) return
         if (savingProgram) { notify(ChannelLogic.SAVING_HINT); return }
         if (demo) { if (programs.isEmpty()) loadDemoPrograms(); chooseProgram(k); return }  // Demo: nur Auswahl zeigen
         val c = last[k] ?: run { notify("Noch keine Daten von Kanal ${k + 1}"); return }
@@ -916,7 +914,6 @@ class MainActivity : Activity() {
     }
 
     private fun start(p: Program, op: Int, opName: String, k: Int) {
-        if (trialBlocked()) return
         if (savingProgram) { notify(ChannelLogic.SAVING_HINT); return }
         action("Start %02d %s (%s) auf Kanal %d".format(p.pos, p.name, opName, k + 1)) { d ->
             // direkt vor dem Start nochmal pruefen
@@ -990,7 +987,7 @@ class MainActivity : Activity() {
         // Akku zu Akku: Partner wartet -> Start dieses Kanals nur am Ladegeraet (gedimmt, Tippen erklaert warum)
         val partnerWaits = act == MainAct.START &&
                 ChannelLogic.partnerCheck(k, last.toList(), otherAkkuZuAkku(1 - k)) == ChannelLogic.PartnerCheck.BLOCK
-        btnMain[k]!!.alpha = if (ChannelLogic.mainDimmed(c, programs.any { it.type == ChannelLogic.TYPE_POWER }) || partnerWaits || ChannelLogic.startBlocked(act, savingProgram || trialExpired())) 0.4f else 1f
+        btnMain[k]!!.alpha = if (ChannelLogic.mainDimmed(c, programs.any { it.type == ChannelLogic.TYPE_POWER }) || partnerWaits || ChannelLogic.startBlocked(act, savingProgram)) 0.4f else 1f
         // "Start" erst zeigen, wenn die Programme gelesen sind (Halten/Weiter immer)
         btnMain[k]!!.visibility = if (ChannelLogic.startHidden(act, programs.isNotEmpty(), demo)) View.INVISIBLE else View.VISIBLE
         btnStop[k]!!.alpha = if (ChannelLogic.stopDimmed(c, prevTs[k])) 0.35f else 1f
@@ -1143,7 +1140,6 @@ class MainActivity : Activity() {
 
     /** "+" auf der Hauptseite: neues Ladeprogramm aus einer Vorlage anlegen. */
     private fun onNewProgramPressed() {
-        if (trialBlocked()) return
         if (newProgramLocked()) return
         if (programs.isEmpty()) {
             if (!demo && dev == null) { notify("Nicht verbunden"); return }
@@ -1404,9 +1400,7 @@ class MainActivity : Activity() {
     private fun editProgram(p: Program, isNew: Boolean, startStep: Int = 0, expandPro: Boolean = false) {
         if (p.raw.size < 0xB2) { notify("Programmdaten unvollständig – bitte neu lesen"); return }
         if (isNew && newProgramLocked()) return            // auch ueber "Als Kopie anlegen"
-        if (isNew && trialBlocked()) return                 // Testzeitraum abgelaufen: nichts neu anlegen
-        val trialOver = trialExpired()                       // ... und Programme nur noch ansehen
-        val readOnly = (!isNew && p.isBuiltIn) || trialOver
+        val readOnly = !isNew && p.isBuiltIn
         val PM = ProgramMemory
         val pages = WIZARD_STEPS.map { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(4), dp(20), dp(8)) } }
         val pros = Array(WIZARD_STEPS.size) { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = if (expandPro) View.VISIBLE else View.GONE } }
@@ -1959,7 +1953,6 @@ class MainActivity : Activity() {
             if (step == WIZARD_STEPS.size - 1) {
                 val res = if (readOnly) null else collect()
                 tvSummary.text = when {
-                    trialOver -> "${Trial.BLOCKED_TEXT} – Programme können nur noch angesehen werden."
                     readOnly -> "Standardprogramm – nur ansehen. Mit „Als Kopie anlegen“ als eigenes Programm übernehmen."
                     res == null -> "Bitte die gemeldete Eingabe korrigieren."
                     res.second.isEmpty() -> if (isNew) "Keine – gleiche Werte wie die Vorlage %02d %s.".format(p.pos, p.name) else "Keine Änderung."
@@ -1971,7 +1964,6 @@ class MainActivity : Activity() {
                 val last = step == WIZARD_STEPS.size - 1
                 dlg.getButton(AlertDialog.BUTTON_POSITIVE).text = when {
                     !last -> "Weiter: ${WIZARD_STEPS[stepIdx[pos + 1]]}"
-                    trialOver -> "Schließen"
                     readOnly -> "Als Kopie anlegen"
                     isNew -> "Anlegen …"
                     else -> "Speichern …"
@@ -1991,7 +1983,6 @@ class MainActivity : Activity() {
             dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { val i = stepIdx.indexOf(step); if (i > 0) showStep(stepIdx[i - 1]) }
             dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (step < WIZARD_STEPS.size - 1) { showStep(stepIdx[stepIdx.indexOf(step) + 1]); return@setOnClickListener }
-                if (trialOver) { dlg.dismiss(); return@setOnClickListener }
                 if (readOnly) { dlg.dismiss(); editProgram(p, true); return@setOnClickListener }
                 val (nm, changes, name) = collect() ?: return@setOnClickListener
                 if (!isNew && nm.contentEquals(p.raw)) { notify("Keine Änderung"); return@setOnClickListener }
@@ -2421,39 +2412,7 @@ class MainActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("dx8", Context.MODE_PRIVATE) }
 
-    // ---------------- Testversion (Ablauf siehe Trial): Start und Programme anlegen/aendern nach Ablauf gesperrt
-    private var trialLastSeen = 0L
-    private var trialSavedAt = 0L
-    private var tvTrial: TextView? = null
-    private fun trialExpired() = BuildConfig.TRIAL && Trial.expired(System.currentTimeMillis(), trialLastSeen)
-    /** true = gesperrt (Meldung gezeigt). Stopp, Halten und Weiter rufen das nie auf. */
-    private fun trialBlocked(): Boolean {
-        if (!trialExpired()) return false
-        popup("Testversion abgelaufen", "${Trial.BLOCKED_TEXT}.\n\nStart sowie Programme anlegen und ändern sind gesperrt. " +
-                "Stopp, Halten, Weiter und die Überwachung funktionieren weiter.")
-        return true
-    }
-    /** Hinweis oben aktualisieren und den spaetesten gesehenen Zeitpunkt merken (Schutz gegen Zurueckstellen der Uhr). */
-    private fun trialTick() {
-        if (!BuildConfig.TRIAL) { tvTrial?.visibility = View.GONE; return }   // Vollversion: kein Hinweis, keine Sperre
-        val now = System.currentTimeMillis()
-        val next = Trial.advance(now, trialLastSeen)
-        if (next != trialLastSeen) {
-            trialLastSeen = next
-            if (now - trialSavedAt > 60_000) { prefs.edit().putLong("trialLastSeen", trialLastSeen).apply(); trialSavedAt = now }
-        }
-        tvTrial?.apply {
-            text = Trial.banner(now, trialLastSeen)
-            setTextColor(when (Trial.state(now, trialLastSeen)) {
-                Trial.State.ACTIVE -> Ui.t.textDim
-                Trial.State.WARN -> Ui.t.warn
-                Trial.State.EXPIRED -> Ui.t.error
-            })
-        }
-    }
-
     private fun loadSettings() {
-        trialLastSeen = prefs.getLong("trialLastSeen", 0L)
         guardOn = prefs.getBoolean("guardOn", true)
         uinLimit = prefs.getFloat("uinLimit", 25.2f).toDouble()
         Ui.t = AppTheme.byId(prefs.getString("design", null))
@@ -2853,8 +2812,6 @@ class MainActivity : Activity() {
         })
         tvConn = text(13f).apply { text = "…" }
         root.addView(tvConn)
-        tvTrial = text(12f).also { root.addView(it) }
-        trialTick()
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         btnConnect = Button(this).apply { text = "Verbinden"; setOnClickListener { tryConnect() } }
         btnRow.addView(btnConnect)
